@@ -34,8 +34,8 @@ for (const file of files) {
   });
 }
 
-test('the twelve agreed drinks, and only the printed menu is marked as served', () => {
-  assert.equal(cafe.drinks.length, 12);
+test('the eleven active drinks, and only the printed menu is marked as served', () => {
+  assert.equal(cafe.drinks.length, 11);
   assert.deepEqual(cafe.drinks.filter((d) => d.served).map((d) => d.id), ['espresso', 'americano', 'espresso-tonic', 'cortado', 'latte', 'mocha']);
 });
 

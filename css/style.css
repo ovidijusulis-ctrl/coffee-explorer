@@ -252,6 +252,8 @@ input[type=range]::-moz-range-thumb {
 .chips [aria-pressed=true]::before { content: '−'; }
 
 /* Simple by default; Expert mode glides open for deep coffee learning */
+.tiles[data-count="1"] { display: none; }
+.tiles[data-count="1"] + .about { margin-top: 20px; }
 .about { margin-top: 2px; }
 .controls { margin-top: 18px; }
 .controls[data-kind=brew] { margin-top: 0; }
