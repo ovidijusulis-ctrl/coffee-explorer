@@ -107,7 +107,41 @@
       "line": { "en": "A little espresso, a lot of silky steamed milk. The gentlest one.", "ja": "少しのエスプレッソに、たっぷりのなめらかなミルク。いちばんやさしい味。" },
       "tip": { "en": "The milk is steamed to about 60 to 65°C, where it tastes sweetest. Any hotter and the sweetness drops away.", "ja": "ミルクは60〜65℃がいちばん甘く感じられます。熱くしすぎると甘みが消えてしまいます。" },
       "controls": { "shots": 1, "milkStop": 4, "texture": "silky" }, "parts": { "espresso": 36, "milk": 180, "foam": 24 }, "onShots": "fill", "cup": "the-cup", "source": "old app",
-      "media": {"still": "media/drinks/latte/cup.webp", "glass": "media/drinks/latte/glass.webp", "thumb": "media/drinks/latte/thumb.webp", "orbit": {"src": "media/drinks/latte/orbit/##.webp", "frames": 17}}
+      "media": {
+        "still": "media/drinks/latte/cup.webp",
+        "glass": "media/drinks/latte/glass.webp",
+        "thumb": "media/drinks/latte/thumb.webp",
+        "orbit": {
+          "src": "media/drinks/latte/orbit/##.webp",
+          "frames": 17
+        },
+        "clips": [
+          {
+            "src": "media/drinks/latte/clip-1.mp4",
+            "poster": "media/drinks/latte/clip-1.webp",
+            "caption": {
+              "en": "Pull the shot",
+              "ja": "エスプレッソを抽出"
+            }
+          },
+          {
+            "src": "media/drinks/latte/clip-2.mp4",
+            "poster": "media/drinks/latte/clip-2.webp",
+            "caption": {
+              "en": "Pour the steamed milk",
+              "ja": "スチームミルクを注ぐ"
+            }
+          },
+          {
+            "src": "media/drinks/latte/clip-3.mp4",
+            "poster": "media/drinks/latte/clip-3.webp",
+            "caption": {
+              "en": "Ready to drink",
+              "ja": "できあがり"
+            }
+          }
+        ]
+      }
     },
     {
       "id": "mocha", "group": "milk", "served": true,
