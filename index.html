@@ -54,21 +54,24 @@
         <p class="served" id="served" hidden></p>
         <p class="line" id="line"></p>
       </section>
-      <!-- Everything below is there for the curious, one tap away. -->
-      <div class="more">
-        <details name="more" id="moreMake">
-          <summary><span id="makeTitle"></span></summary>
-          <section class="controls" id="controls"></section>
-        </details>
-        <details name="more" id="moreInside">
-          <summary><span id="insideTitle"></span><small id="insideTotal"></small></summary>
+      <section class="controls" id="controls"></section>
+      <section class="bean" id="bean" hidden></section>
+
+      <div class="expert-bar">
+        <button class="expert-toggle" id="expertBtn" type="button" role="switch" aria-checked="false">
+          <span class="expert-copy">
+            <strong id="expertTitle"></strong>
+            <span id="expertHint"></span>
+          </span>
+          <i class="switch" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="expert-drawer" id="expertDrawer" aria-hidden="true">
+        <div class="expert-inner">
           <div class="inside" id="inside"></div>
           <p class="tip" id="tip"></p>
-        </details>
-        <details name="more" id="moreBean">
-          <summary><span id="beanTitle"></span></summary>
-          <section class="bean" id="bean"></section>
-        </details>
+        </div>
       </div>
 
       <footer class="footer">

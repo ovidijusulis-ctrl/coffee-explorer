@@ -10,6 +10,7 @@
   --side: clamp(16px, 5.1vw, 28px);
   --display: Newsreader, 'Iowan Old Style', Georgia, 'Hiragino Mincho ProN', 'Yu Mincho', serif;
   --ease: cubic-bezier(.22,.74,.32,1);
+  --silk: cubic-bezier(.16, 1, .3, 1);
   --espresso: #522b1a; --milk: #e3c6a2; --foam: #fffdf9; --water: #b2cddc;
   --tonic: #d6dfb9; --chocolate: #29140e; --coffee: #3a1d10;
 }
@@ -63,10 +64,10 @@ ul { list-style: none; padding: 0; }
 .clip { mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent); }
 .vessel > :is(img, canvas) { position: absolute; inset: 0; mask-image: linear-gradient(to right, transparent, black 13%, black 87%, transparent); }
 .layer img, .vessel img, .vessel canvas, .clip { width: 100%; height: 100%; object-fit: cover; display: block; }
-.vessel, .clip { opacity: 0; transition: opacity .28s var(--ease); }
-.vessel.is-on, .clip.is-on { opacity: 1; }
-.vessel.is-on > * { animation: set-down .48s var(--ease); }
-@keyframes set-down { from { transform: translateY(-2.6%); } }
+.vessel, .clip { opacity: 0; transition: opacity .36s var(--silk), transform .44s var(--silk); }
+.vessel { transform: translateY(7px) scale(.986); will-change: opacity, transform; }
+.vessel.is-on { opacity: 1; transform: none; }
+.clip.is-on { opacity: 1; }
 .stage:has(.clip.is-on) .vessel, [data-playing] .layer-labels { opacity: 0; }
 .stage:is([data-cup=tall-glass],[data-brew][data-view=glass]) .vessel > :is(img, canvas) {
   scale: .8; transform-origin: 50% 84%;
@@ -74,6 +75,7 @@ ul { list-style: none; padding: 0; }
 .vessel .drawn { position: absolute; left: 17%; bottom: 7.5%; width: 66%; }
 .stage-shade {
   background: linear-gradient(180deg, #100d0bd1, #15100d9c 23%, transparent 48%, transparent 76%, #1e120b85 96%);
+  transition: background .4s var(--silk);
 }
 .topbar, .brand, .lang, .stage-actions, .stage-actions button, .door, .link, .sheet-go, .chips button {
   display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -92,22 +94,27 @@ ul { list-style: none; padding: 0; }
 .drink-title {
   position: absolute; top: calc(env(safe-area-inset-top) + max(49px, 11.8%)); inset-inline: 3%;
   text-align: center; text-shadow: 0 1px 12px #180c0259;
+  transition: opacity .35s var(--silk), transform .35s var(--silk);
 }
+.drink-title.is-switching { animation: title-in .32s var(--silk) both; }
+@keyframes title-in { from { opacity: .25; transform: translateY(5px); } }
 h1 { font: 450 clamp(36px, 12cqw, 78px)/1 var(--display); letter-spacing: -.035em; }
 h1:lang(ja) { font-size: clamp(23px, 8cqw, 54px); letter-spacing: .02em; line-height: 1.3; }
 .drink-alt { font-size: clamp(15px, 4cqw, 21px); line-height: 1.35; margin-top: 3px; }
 .drink-alt:lang(ja) { font-size: clamp(13px, 3.6cqw, 18px); letter-spacing: .19em; line-height: 1.6; margin-top: 1px; }
 .stage-actions {
-  position: absolute; bottom: calc(var(--lip) + 12px); inset-inline: 10px; gap: 10px;
+  position: absolute; bottom: calc(var(--lip) + 12px); inset-inline: 10px; gap: 8px;
 }
 .stage-actions button {
-  border-radius: 32px; padding-inline: clamp(11px, 4cqw, 22px); font-size: 14px; font-weight: 600;
+  border-radius: 32px; padding-inline: clamp(11px, 3.3cqw, 20px); font-size: clamp(12.5px, 3.5cqw, 14px); font-weight: 600;
+  white-space: nowrap;
   background: color-mix(in srgb, var(--ink) 90%, transparent); border: 1px solid #fffcf38c; box-shadow: 0 2px 8px #200e0324;
 }
-.stage-actions button:lang(ja) { font-size: 13px; }
+.stage-actions button:lang(ja) { font-size: clamp(11.5px, 3.2cqw, 13px); }
 .stage-actions .watch { background: var(--bg); color: var(--ink); border-color: transparent; }
-.stage-actions .tilt { padding-inline: 12px; min-width: 44px; }
+.stage-actions .tilt { padding-inline: 13px; min-width: 44px; flex: none; }
 .stage-actions .tilt[aria-pressed=true] { background: var(--bg); color: var(--ink); border-color: transparent; }
+.stage-actions:has(.watch:not([hidden])) .tilt { padding-inline: 0; width: 44px; }
 .stage-actions:has(.watch:not([hidden])) .tilt-text { display: none; }
 .watch svg { width: 15px; height: 15px; }
 .steps { position: absolute; inset: auto 120px calc(var(--lip) + 19px) var(--side); }
@@ -119,11 +126,13 @@ h1:lang(ja) { font-size: clamp(23px, 8cqw, 54px); letter-spacing: .02em; line-he
 .step-bars .is-now::after { transform: scaleX(var(--progress, 0)); }
 [data-playing] .stage-actions { justify-content: end; right: var(--side); }
 [data-playing] .stage-shade { background: linear-gradient(#110d0aac, transparent 40%, transparent 67%, #150d08ef 95%); }
-[data-playing] .drink-title { opacity: 0; }
+[data-playing] .drink-title { opacity: 0; transform: translateY(-6px); }
+.layer-labels { transition: opacity .28s var(--silk); }
 .layer-label {
   position: absolute; transform: translateY(-50%); border-radius: 6px; padding: 4px 7px; white-space: nowrap;
   font-size: clamp(11px, 3cqw, 15px); font-weight: 500; line-height: 1.5;
-  background: #211912df; color: white; animation: appear .25s var(--ease);
+  background: #211912df; color: white;
+  animation: appear .34s var(--silk) calc(var(--i, 0) * 55ms) both;
 }
 .layer-label { left: min(calc(var(--anchor) * 100%), 100% - 8.5em); }
 .layer-label[data-side=left] { left: auto; right: min(calc(var(--anchor) * 100%), 100% - 8.5em); }
@@ -131,7 +140,7 @@ h1:lang(ja) { font-size: clamp(23px, 8cqw, 54px); letter-spacing: .02em; line-he
   content: ''; position: absolute; top: 50%; right: 100%; width: 2.4cqw; height: 1px; background: white;
 }
 .layer-label[data-side=left]::before { right: auto; left: 100%; }
-@keyframes appear { from { opacity: 0; } }
+@keyframes appear { from { opacity: 0; transform: translateY(-50%) translateX(6px); } }
 
 /* The three doors and horizontal drink list. */
 .panel {
@@ -160,6 +169,7 @@ h1:lang(ja) { font-size: clamp(23px, 8cqw, 54px); letter-spacing: .02em; line-he
   flex: 1 0 clamp(102px, 30cqw, 124px); display: grid; justify-items: center; align-content: start;
   padding: 6px 5px 12px; background: var(--card); border: 1px solid #42220213;
   box-shadow: 0 3px 6px #40270507; border-radius: 17px; position: relative;
+  transition: background-color .28s var(--silk), color .28s var(--silk), box-shadow .28s var(--silk), transform .22s var(--silk);
 }
 .tile[data-drink=espresso-tonic] { min-width: 128px; }
 .tile-pic, .tile-pic > * { width: clamp(62px, 18cqw, 78px); aspect-ratio: 1; height: auto; display: block; }
@@ -241,37 +251,42 @@ input[type=range]::-moz-range-thumb {
 .chips [aria-pressed=true] { background: var(--ink); color: var(--bg); }
 .chips [aria-pressed=true]::before { content: '−'; }
 
-/* One tap away, not in the way */
-.more { margin-top: 22px; border-top: 1px solid var(--line); }
-.more details { border-bottom: 1px solid var(--line); }
-.more summary {
-  display: flex; align-items: center; gap: 10px; min-height: 58px; cursor: pointer; list-style: none;
-  font-size: 16px; font-weight: 600; -webkit-tap-highlight-color: transparent;
+/* Simple by default; Expert mode glides open for deep coffee learning */
+.about { margin-top: 2px; }
+.controls { margin-top: 18px; }
+.controls[data-kind=brew] { margin-top: 0; }
+.app[data-expert] .controls[data-kind=brew] { margin-top: 22px; }
+.expert-sub, .expert-drawer {
+  display: grid; grid-template-rows: 0fr; opacity: 0;
+  transition: grid-template-rows .42s var(--silk), opacity .32s var(--silk), margin .42s var(--silk);
 }
-.more summary::-webkit-details-marker { display: none; }
-.more summary small { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--muted); }
-.more summary::after {
-  content: ''; width: 8px; height: 8px; margin: -4px 4px 0 0; border: solid var(--muted); border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg); transition: transform .2s var(--ease);
+.expert-sub > *, .expert-drawer > * { overflow: hidden; min-height: 0; }
+.expert-sub-inner { display: grid; gap: 12px; }
+.app[data-expert] .expert-sub { grid-template-rows: 1fr; opacity: 1; }
+.app[data-expert] .controls[data-kind=milk] .expert-sub { margin-top: 4px; }
+.app[data-expert] .expert-drawer { grid-template-rows: 1fr; opacity: 1; }
+.expert-bar { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+.expert-toggle {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 12px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line);
+  text-align: left; transition: background-color .26s var(--silk), border-color .26s var(--silk), transform .2s var(--ease);
 }
-.more summary:not(:has(small))::after { margin-left: auto; }
-.more [open] > summary::after { transform: translateY(4px) rotate(-135deg); }
-.more details > :last-child { margin-bottom: 24px; }
-.more .inside, .more .bean, .more .tip { margin-top: 0; }
-.more .tip { margin-top: 18px; }
-.more .bean { border: 0; padding: 0; }
-.brew-head { justify-content: flex-end; }
-.about { margin-top: 4px; border: 0; padding-top: 0; }
-/* While adjusting a drink, the cup stays in sight above the controls. */
-@media (max-width: 567px) and (orientation: portrait) {
-  .app:has(#moreMake[open]) { --lip: 0px; --height: 44svh; }
-  .app:has(#moreMake[open]) .stage { position: sticky; top: 0; z-index: 2; }
-  .app:has(#moreMake[open]) .drink-title { top: calc(env(safe-area-inset-top) + 44px); }
-  .app:has(#moreMake[open]) h1 { font-size: 30px; }
-  .app:has(#moreMake[open]) .scene { width: 74%; bottom: 8px; }
-  .app:has(#moreMake[open]) .stage-actions { display: none; }
-  #moreMake { scroll-margin-top: calc(44svh + 8px); }
+.expert-toggle[aria-checked=true] { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--wash); }
+.expert-copy { display: grid; gap: 1px; }
+.expert-copy strong { font-size: 14px; font-weight: 650; color: var(--text); }
+.expert-copy span { font-size: 12px; color: var(--muted); }
+.switch {
+  flex: none; width: 44px; height: 26px; border-radius: 99px; padding: 3px; position: relative;
+  background: color-mix(in srgb, var(--text) 18%, var(--bg));
+  transition: background-color .28s var(--silk);
 }
+.switch::after {
+  content: ''; display: block; width: 20px; height: 20px; border-radius: 50%; background: white;
+  box-shadow: 0 1px 4px #1d10042e; transition: transform .3s var(--silk);
+}
+.expert-toggle[aria-checked=true] .switch { background: var(--ink); }
+.expert-toggle[aria-checked=true] .switch::after { transform: translateX(18px); }
+.expert-inner > .inside { margin-top: 22px; }
 
 /* Brewing bench */
 .brew-head { margin-block: -8px; }
@@ -302,6 +317,7 @@ input[type=range]::-moz-range-thumb {
   position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--ink);
   border: 2px solid var(--card); box-shadow: 0 1px 5px #351c0b44;
   left: calc(50% + var(--x) * 46%); top: calc(50% - var(--y) * 46%);
+  transition: left .24s var(--silk), top .24s var(--silk), background-color .24s var(--silk);
 }
 [data-zone=sweet] .taste-dot { background: var(--strong); }
 .axis { position: absolute; font-size: 11px; line-height: 1.2; color: var(--muted); font-weight: 500; white-space: nowrap; }
@@ -334,6 +350,7 @@ input[type=range]::-moz-range-thumb {
 .line:lang(ja) { font-size: 19px; line-height: 1.7; }
 .inside { margin-top: 26px; }
 .bar { display: flex; height: 14px; border-radius: 8px; overflow: hidden; margin: 12px 0; }
+.bar i { transition: flex-grow .38s var(--silk); }
 .bar i, .dot { box-shadow: inset 0 0 0 1px #371b0821; }
 .parts { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
 .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; }
@@ -484,10 +501,12 @@ input[type=range]::-moz-range-thumb {
   .drink-title { top: 19svh; }
 }
 @container (max-width: 340px) {
+  .stage-actions .tilt { padding-inline: 0; width: 44px; }
   .stage-actions .tilt-text { display: none; }
 }
 @container (max-width: 310px) {
-  .stage-actions button, .stage-actions button:lang(ja) { font-size: 12px; padding-inline: 9px; gap: 4px; }
+  .stage-actions button, .stage-actions button:lang(ja) { font-size: 11.5px; padding-inline: 9px; gap: 4px; }
+  .stage-actions .tilt { padding-inline: 0; width: 44px; }
   .stage-actions { gap: 6px; }
   .drink-title { top: 42px; }
   h1 { font-size: 32px; }

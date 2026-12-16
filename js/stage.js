@@ -27,6 +27,7 @@ export class Stage {
     this.target = { x: 0, y: 0 };
     this.now = { x: 0, y: 0 };
     this.tilt = 'off'; // 'off' | 'on' | 'denied'
+    this.firstOrbit = true;
     this.#motion();
   }
 
@@ -99,10 +100,11 @@ export class Stage {
     if (this.view === 'glass' && this.words && !this.drink.brew) {
       marks = this.drawn ? drawnLabels(this.parts) : this.manifest?.[this.drink.id]?.labels ?? drawnLabels(this.parts, true);
     }
-    this.labels.replaceChildren(...marks.map(({ part, x, y }) => {
+    this.labels.replaceChildren(...marks.map(({ part, x, y }, i) => {
       const el = Object.assign(document.createElement('span'), { className: 'layer-label', textContent: this.words[part] ?? part });
       el.dataset.side = x < .5 ? 'left' : 'right';
       el.style.setProperty('--anchor', x < .5 ? 1 - x : x);
+      el.style.setProperty('--i', i);
       el.style.top = `${y * 100}%`;
       return el;
     }));
@@ -176,7 +178,9 @@ export class Stage {
     this.root.style.setProperty('--progress', 0);
     for (const v of this.videos) { v.pause(); v.classList.remove('is-on'); }
     if (was) {
-      this.#swap(this.view === 'glass' ? this.drink.media?.glass : this.drink.media?.still);
+      const want = this.view === 'glass' ? this.drink.media?.glass : this.drink.media?.still;
+      const shown = this.vessel?.querySelector('img')?.getAttribute('src');
+      if (shown !== want) this.#swap(want);
       this.#label();
       this.onChange();
     }
@@ -287,13 +291,13 @@ export class Stage {
     this.onChange();
   }
 
-  /** One slow glance left and right on arrival, so people find out they can look around. */
+  /** One calm, graceful glance left and right on arrival, so people feel the depth right away. */
   async glance() {
     if (still.matches) return;
-    for (const [pause, x] of [[900, 0.7], [750, -0.7], [1000, 0]]) {
+    for (const [pause, x] of [[750, 0.48], [950, -0.48], [1050, 0]]) {
       await wait(pause);
       if (this.touched || this.playing) return;
-      this.#aim(x, this.target.y, 0.05);
+      this.#aim(x, this.target.y, 0.045);
     }
   }
 
@@ -301,12 +305,21 @@ export class Stage {
     this.target = { x, y };
     this.pace = pace;
     if (this.playing || this.frame) return;
-    const ease = () => {
+    let last = performance.now();
+    const ease = (now) => {
       this.frame = null;
       if (this.playing) return;
+      // Frame-rate independent exponential smoothing (identical feel at 60 Hz and 120 Hz).
+      const dt = Math.min(48, Math.max(4, now - last)) / 16.667;
+      last = now;
+      const k = 1 - Math.pow(1 - this.pace, dt);
       const dx = this.target.x - this.now.x, dy = this.target.y - this.now.y;
-      if (Math.abs(dx) + Math.abs(dy) < 0.002) return;
-      this.now = { x: this.now.x + dx * this.pace, y: this.now.y + dy * this.pace };
+      if (Math.abs(dx) + Math.abs(dy) < 0.0008) {
+        this.now = { x: this.target.x, y: this.target.y };
+        this.#look();
+        return;
+      }
+      this.now = { x: this.now.x + dx * k, y: this.now.y + dy * k };
       this.#look();
       this.frame = requestAnimationFrame(ease);
     };
@@ -342,7 +355,9 @@ export class Stage {
   async #turnable() {
     const { orbit } = this.drink.media ?? {}, vessel = this.vessel;
     if (!orbit || this.view !== 'cup' || this.drawn || vessel.querySelector('canvas') || navigator.connection?.saveData) return;
-    await wait(250); // not for drinks people are just flicking past
+    const delay = this.firstOrbit ? 0 : 120;
+    this.firstOrbit = false;
+    if (delay) await wait(delay); // avoid fetching mid-flick
     if (vessel !== this.vessel) return;
     const still = vessel.querySelector('img');
     const frames = await Promise.all(Array.from({ length: orbit.frames }, async (_, i) => {

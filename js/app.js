@@ -47,7 +47,7 @@ const store = {
 };
 
 const reviewing = new URLSearchParams(location.search).has('review'); // shows "owner to confirm" marks
-let cafe, lang, state, dials, beanId, stage, user;
+let cafe, lang, state, dials, beanId, stage, user, expert;
 const key = (name) => `coffee-explorer:${cafe.id}:${name}`;
 const t = (text) => text?.[lang] ?? text?.[cafe.languages[0]] ?? '';
 const ui = () => strings[lang] ?? strings.en;
@@ -68,6 +68,7 @@ async function start() {
   lang = cafe.languages.includes(wanted) ? wanted : cafe.languages[0];
   user = store.get(key('user'), null) ?? { taps: 0, since: Date.now() };
   store.set(key('user'), user);
+  expert = reviewing || !!store.get(key('expert'), false);
   dials = Object.fromEntries(cafe.drinks.filter((d) => d.brew).map((d) => [d.id, L.defaultDials(d.brew)]));
   beanId = cafe.beans[0]?.id;
   state = L.pick(cafe, location.hash.slice(1));
@@ -94,10 +95,11 @@ async function start() {
     if (res === 'insecure') toast(ui().tiltHttps);
     else if (res === 'denied') toast(ui().tiltBlocked);
   });
-  $('moreMake').addEventListener('toggle', () => {
-    if ($('moreMake').open && matchMedia('(max-width: 567px) and (orientation: portrait)').matches) {
-      requestAnimationFrame(() => $('moreMake').scrollIntoView({ behavior: scrollBehavior(), block: 'start' }));
-    }
+  $('expertBtn').addEventListener('click', () => {
+    expert = !expert;
+    store.set(key('expert'), expert);
+    render();
+    tapped();
   });
   addEventListener('hashchange', () => {
     const id = location.hash.slice(1);
@@ -116,7 +118,13 @@ async function start() {
 function set(next) {
   const moved = next.drink !== state.drink;
   state = next;
-  if (moved) history.replaceState(null, '', `#${state.drink}`);
+  if (moved) {
+    history.replaceState(null, '', `#${state.drink}`);
+    const title = $('drinkName').parentElement;
+    title.classList.remove('is-switching');
+    void title.offsetWidth;
+    title.classList.add('is-switching');
+  }
   render();
 }
 
@@ -141,6 +149,12 @@ function render() {
   $('drinkAlt').lang = other ?? lang;
   $('served').hidden = !d.served;
   $('served').textContent = w.onMenu;
+  $('app').toggleAttribute('data-expert', expert);
+  $('expertBtn').setAttribute('aria-checked', expert);
+  $('expertTitle').textContent = w.expert;
+  $('expertHint').textContent = w.expertHint;
+  $('expertDrawer').setAttribute('aria-hidden', !expert);
+  $('expertDrawer').inert = !expert;
 
   stage.show(d, { parts: parts(), words: w.part, view: stage.view });
   renderStageControls();
@@ -254,18 +268,25 @@ function renderControls() {
   // Dragging the milk scale must not rebuild the slider under the finger.
   const now = `${kind}:${lang}`;
   const slider = box.querySelector('.scale input');
-  const items = [];
-  if (kind === 'milk') items.push(slider && controlsFor === now ? slider.closest('.scale') : milkScale(w));
-  if (kind === 'milk') items.push(segmented(w.texture, [['silky', w.silky], ['foam', w.foam]], state.texture, (v) => move('texture', v)));
-  items.push(segmented(w.shots, [[1, w.single], [2, w.double]], state.shots, (v) => move('shots', v)));
+  const primary = [];
+  const advanced = [];
+  if (kind === 'milk') primary.push(slider && controlsFor === now ? slider.closest('.scale') : milkScale(w));
+  if (kind === 'milk') advanced.push(segmented(w.texture, [['silky', w.silky], ['foam', w.foam]], state.texture, (v) => move('texture', v)));
+  (kind === 'milk' ? advanced : primary).push(segmented(w.shots, [[1, w.single], [2, w.double]], state.shots, (v) => move('shots', v)));
   const extras = L.addIns(cafe, state.group);
-  if (extras.length) items.push(el('div', { className: 'control', attrs: { role: 'group', 'aria-label': w.addIns } },
+  if (extras.length) (kind === 'milk' ? advanced : primary).push(el('div', { className: 'control', attrs: { role: 'group', 'aria-label': w.addIns } },
     el('span', { className: 'control-label', textContent: w.addIns }),
     el('div', { className: 'chips' }, ...extras.map((x) => el('button', { type: 'button', textContent: w[x], data: { value: x }, attrs: { 'aria-pressed': state.addIn === x }, onclick: () => move('addIn', x) })))));
+  const items = [...primary];
+  if (advanced.length) {
+    const sub = el('div', { className: 'expert-sub', attrs: { 'aria-hidden': !expert } }, el('div', { className: 'expert-sub-inner' }, ...advanced));
+    sub.inert = !expert;
+    items.push(sub);
+  }
   controlsFor = now;
   keepFocus(box, () => {
     // Re-inserting a live range, even the same DOM node, cancels the drag.
-    if (slider && items[0].contains(slider)) {
+    if (slider && items[0]?.contains(slider)) {
       while (box.lastChild !== items[0]) box.lastChild.remove();
       box.append(...items.slice(1));
     } else box.replaceChildren(...items);
@@ -321,8 +342,9 @@ function renderBrew(box, d, w) {
   const now = `brew:${d.id}:${lang}`;
   if (controlsFor !== now || !box.childElementCount) {
     controlsFor = now;
-    box.replaceChildren(
+    const inner = el('div', { className: 'expert-sub-inner' },
       el('div', { className: 'brew-head' },
+        el('h2', { textContent: w.brew }),
         el('button', { type: 'button', className: 'reset', textContent: w.reset, onclick: () => { dials[d.id] = L.defaultDials(d.brew); render(); } })),
       el('div', { className: 'dials' }, ...['ratio', 'grind', 'temp', 'time'].map((name) => {
         const dial = d.brew[name];
@@ -336,7 +358,10 @@ function renderBrew(box, d, w) {
           ...Object.entries(w.axis).map(([side, text]) => el('span', { className: `axis axis-${side}`, textContent: text })), el('i', { className: 'taste-zone' }), el('i', { className: 'taste-dot' })),
         el('div', { className: 'taste-words', attrs: { 'aria-live': 'polite' } }, el('p', { className: 'taste-name' }), el('p', { className: 'taste-fix' }), el('p', { className: 'taste-dose' }))),
     );
+    box.replaceChildren(el('div', { className: 'expert-sub' }, inner));
   }
+  const sub = box.querySelector('.expert-sub');
+  if (sub) { sub.setAttribute('aria-hidden', !expert); sub.inert = !expert; }
   renderBrewState(box, d, w);
 }
 
@@ -362,11 +387,9 @@ function renderBrewState(box, d, w) {
 function renderAbout() {
   const d = drink(), w = ui(), now = parts(), list = L.layers(now);
   $('line').textContent = t(d.line);
-  $('makeTitle').textContent = d.brew ? w.brew : w.makeIt;
-  $('insideTitle').textContent = w.inside;
-  $('insideTotal').textContent = `${w.about} ${L.total(now)} ml`;
   $('tip').replaceChildren(el('strong', { textContent: w.guide }), ` ${t(d.tip)}`);
   fill($('inside'),
+    el('div', { className: 'inside-head' }, el('h2', { textContent: w.inside }), el('span', { className: 'inside-total', textContent: `${w.about} ${L.total(now)} ml` })),
     el('div', { className: 'bar', attrs: { 'aria-hidden': 'true' } }, ...list.map(({ part, share }) => {
       const piece = el('i', { className: `part-${part}` });
       piece.style.flexGrow = share;
@@ -380,9 +403,8 @@ function renderAbout() {
 
 function renderBean() {
   const box = $('bean'), w = ui(), bean = cafe.beans.find((b) => b.id === beanId);
-  $('moreBean').hidden = !drink().brew || !bean;
-  if ($('moreBean').hidden) return;
-  $('beanTitle').textContent = w.theBeans;
+  box.hidden = !drink().brew || !bean;
+  if (box.hidden) return;
   keepFocus(box, () => fill(box,
     cafe.beans.length > 1 ? el('div', { className: 'bean-pick', attrs: { role: 'group', 'aria-label': w.beans } }, el('h2', { textContent: w.beans }),
       el('div', { className: 'bean-list' }, ...cafe.beans.map((b) => el('button', { type: 'button', attrs: { 'aria-pressed': b.id === beanId }, onclick: () => { beanId = b.id; renderBean(); tapped(); } },
