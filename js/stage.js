@@ -1,7 +1,10 @@
 import { drawDrink, drawnLabels } from './drawn.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-const SHIFT = 14; // how far the nearest layer moves, in px
+// Looking around: the cup is the pivot and stays put, and things slide further the further back they are.
+const REACH = 0.11;  // how far something infinitely far away would move, as a share of the stage width
+const STAND = 0.85;  // where the cup stands, as a share of the stage height
+const EDGE = 0.43;   // the far edge of the counter
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** The counter: parallax background, the drink, and the clips of it being made. */
@@ -36,7 +39,7 @@ export class Stage {
       layer.append(img);
       return layer;
     }));
-    this.moving = [...this.layersEl.children, ...this.vessels];
+    this.#look();
     if (manifest && depths.length) this.manifest = await fetch(manifest).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     this.#label();
   }
@@ -105,7 +108,8 @@ export class Stage {
     const { clips } = this;
     this.playing = true;
     this.root.dataset.playing = '';
-    this.#set(0, 0);
+    this.now = this.target = { x: 0, y: 0 };
+    this.#look();
     let shown = null;
     let complete = true;
 
@@ -176,42 +180,83 @@ export class Stage {
     this.#load(this.videos[0], this.clips[0]);
   }
 
-  // Gentle depth: scroll everywhere, tilt where the phone allows it without asking, pointer on computers.
+  // Looking around: swipe the scene on any phone, tilt it where the browser allows that without asking,
+  // or move the mouse. Scrolling adds a little height.
   #motion() {
-    addEventListener('scroll', () => this.#aim(this.target.x, Math.min(1, scrollY / 400)), { passive: true });
+    const clamp = (n) => Math.max(-1, Math.min(1, n));
+    let drag = null;
+    this.root.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button, a') || this.playing) return;
+      drag = { id: e.pointerId, from: e.clientX, x: this.now.x };
+      this.touched = true;
+    });
     addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'mouse') this.#aim((e.clientX / innerWidth) * 2 - 1, this.target.y);
+      if (drag?.id === e.pointerId) this.#aim(clamp(drag.x + (e.clientX - drag.from) / (this.root.clientWidth * 0.42)), this.target.y, 0.22);
+      else if (e.pointerType === 'mouse' && !drag && !still.matches) { this.touched = true; this.#aim((e.clientX / innerWidth) * 2 - 1, this.target.y); }
     }, { passive: true });
+    const drop = (e) => { if (drag?.id === e.pointerId) { drag = null; this.#aim(0, this.target.y, 0.045); } };
+    addEventListener('pointerup', drop);
+    addEventListener('pointercancel', drop);
+    if (still.matches) return; // only move when the visitor moves it
+
+    addEventListener('scroll', () => this.#aim(this.target.x, Math.min(1, scrollY / 400)), { passive: true });
     if (typeof DeviceOrientationEvent !== 'undefined' && !DeviceOrientationEvent.requestPermission) {
       let level = null;
       addEventListener('deviceorientation', ({ gamma, beta }) => {
-        if (gamma == null) return;
+        if (gamma == null || drag) return;
+        this.touched = true;
         level ??= beta;
         level += (beta - level) * 0.02; // however the phone is held becomes "level"
-        this.#aim(Math.max(-1, Math.min(1, gamma / 22)), Math.max(-1, Math.min(1, (beta - level) / 22)));
+        this.#aim(clamp(gamma / 22), clamp((beta - level) / 22));
       }, { passive: true });
     }
   }
 
-  #aim(x, y) {
+  /** One slow glance left and right on arrival, so people find out they can look around. */
+  async glance() {
+    if (still.matches) return;
+    for (const [pause, x] of [[900, 0.7], [750, -0.7], [1000, 0]]) {
+      await wait(pause);
+      if (this.touched || this.playing) return;
+      this.#aim(x, this.target.y, 0.05);
+    }
+  }
+
+  #aim(x, y, pace = 0.08) {
     this.target = { x, y };
-    if (still.matches || this.playing || this.frame) return;
+    this.pace = pace;
+    if (this.playing || this.frame) return;
     const ease = () => {
       this.frame = null;
       if (this.playing) return;
       const dx = this.target.x - this.now.x, dy = this.target.y - this.now.y;
       if (Math.abs(dx) + Math.abs(dy) < 0.002) return;
-      this.#set(this.now.x + dx * 0.08, this.now.y + dy * 0.08);
+      this.now = { x: this.now.x + dx * this.pace, y: this.now.y + dy * this.pace };
+      this.#look();
       this.frame = requestAnimationFrame(ease);
     };
     this.frame = requestAnimationFrame(ease);
   }
 
-  #set(x, y) {
-    this.now = { x, y };
-    for (const el of this.moving ?? []) {
-      const d = Number(el.dataset.depth ?? 1) * SHIFT;
-      el.style.transform = `translate3d(${(-x * d).toFixed(2)}px, ${(-y * d * 0.6).toFixed(2)}px, 0)`;
+  #look() {
+    const { x, y } = this.now, layers = [...this.layersEl.children];
+    const far = (depth) => (1 - depth) * REACH; // share of the stage width
+    const overscan = 1.2;                       // layers are 20% bigger than the stage
+    const wide = this.scene.clientWidth;
+    const spare = 0.1 - (this.root.clientWidth / wide - 1) / 2; // layer left over beyond each side of the stage
+    // Near the end of a swipe a layer grows a touch, so its edge never comes into view. At rest it is exactly life-size.
+    const cover = (share) => 1 + Math.max(0, Math.abs(x) * share + 0.004 - spare) / (overscan / 2);
+    for (const [i, el] of layers.entries()) {
+      const depth = Number(el.dataset.depth);
+      if (depth < 1 || i === 0) {
+        const move = far(depth) / overscan * 100;
+        el.style.transform = `translate3d(${(x * move).toFixed(3)}%, ${(y * move * 0.35).toFixed(3)}%, 0) scale(${cover(far(depth)).toFixed(4)})`;
+        continue;
+      }
+      // The counter is a surface, not a card: its far edge travels with the bar behind it, and where the cup stands it holds still.
+      const edge = far(Number(layers[i - 1].dataset.depth)), drop = (STAND - EDGE) / 0.8; // stage is 4:5, so height is width / 0.8
+      el.style.transformOrigin = `50% ${((STAND + 0.1) / overscan) * 100}%`;
+      el.style.transform = `skewX(${(-Math.atan((x * edge) / drop)).toFixed(5)}rad) scale(${cover(edge).toFixed(4)}, ${(1 - (y * edge * 0.35) / drop).toFixed(5)})`;
     }
   }
 }

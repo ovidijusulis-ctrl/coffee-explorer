@@ -95,6 +95,11 @@ async function start() {
   setUpReview();
   render();
   $('app').removeAttribute('aria-busy');
+  // Tile widths settle once the page is visible and the fonts are in, so bring the chosen one into view then.
+  const showChosen = () => { const tile = $('tiles').querySelector('[aria-pressed=true]'); if (tile) reveal(tile, true); };
+  requestAnimationFrame(showChosen);
+  document.fonts?.ready.then(showChosen);
+  stage.glance();
 }
 
 function set(next) {

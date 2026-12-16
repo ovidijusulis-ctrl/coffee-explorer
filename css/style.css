@@ -55,6 +55,8 @@ ul { list-style: none; padding: 0; }
   width: clamp(89%, (var(--height) - 35px) * .8, 96%); aspect-ratio: 4 / 5; transform: translateX(-50%); pointer-events: none;
 }
 .layers, .vessel, .clip, .stage-shade { position: absolute; inset: 0; }
+.stage { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; } /* swipe sideways to look around */
+.layer { will-change: transform; }
 .layer { position: absolute; inset: -10%; }
 .layer:first-child:not(:only-child) img { transform: translateY(4%); transition: transform .35s var(--ease); }
 [data-playing] .layer:first-child img { transform: none; }
