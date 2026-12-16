@@ -136,6 +136,7 @@ async function start() {
     store.set(key('expert'), expert);
     render();
   });
+  $('labJump').addEventListener('click', () => navigate('taste', { sub: 'lab' }));
   $('baristaClose').addEventListener('click', () => $('baristaSheet').close());
   $('baristaSheet').addEventListener('click', (e) => { if (e.target === $('baristaSheet')) $('baristaSheet').close(); });
 
@@ -402,16 +403,21 @@ function reveal(tile, fresh) {
 }
 
 function renderDrinkCard() {
-  const d = drink(), w = ui();
+  const d = drink(), w = ui(), now = parts(), list = L.layers(now);
   const served = $('served');
   served.dataset.served = d.served ? 'true' : 'false';
   fill(served, d.served ? icon('check') : null, d.served ? w.servedTag : w.guideOnly);
+
+  // Compact inline serving info (Hot/Iced, Oat milk, Dine-in) right beside availability
+  const tags = d.serving ?? [];
+  $('servingInline').hidden = !tags.length;
+  $('servingInline').textContent = tags.map((tag) => w.serving[tag] ?? tag).join(' · ');
+
   $('line').textContent = t(d.line);
 
   // Three beginner-friendly 5-dot taste gauges
   const prof = d.profile;
   $('profile').hidden = !prof;
-  $('profileNote').hidden = !prof;
   if (prof) {
     $('profile').replaceChildren(...['coffee', 'milk', 'sweet'].map((k) => {
       const n = Math.max(0, Math.min(5, prof[k] ?? 0));
@@ -422,13 +428,18 @@ function renderDrinkCard() {
         el('span', { className: 'gauge-val', textContent: w.levels[k][n] }),
       );
     }));
-    $('profileNote').textContent = w.profileNote;
   }
 
-  // Verified serving tags (Hot/Iced, Oat milk, Dine-in only)
-  const tags = d.serving ?? [];
-  $('servingTags').hidden = !tags.length;
-  $('servingTags').replaceChildren(...tags.map((tag) => el('li', { textContent: w.serving[tag] ?? tag })));
+  // Visual "What's inside" bar — pure proportions + plain names, zero ml jargon
+  fill($('visualInside'),
+    el('div', { className: 'visual-inside-head' }, el('span', { textContent: w.inside })),
+    el('div', { className: 'bar', attrs: { 'aria-hidden': 'true' } }, ...list.map(({ part, share }) => {
+      const piece = el('i', { className: `part-${part}` });
+      piece.style.flexGrow = share;
+      return piece;
+    })),
+    el('ul', { className: 'parts parts-simple' }, ...list.map(({ part }) => el('li', {}, el('i', { className: `dot part-${part}` }), w.part[part]))),
+  );
 }
 
 const segmented = (label, options, current, onPick) => el('div', { className: 'control', attrs: { role: 'group', 'aria-label': label } },
@@ -442,35 +453,27 @@ function renderControls() {
   const kind = cafe.groups.find((g) => g.id === state.group).controls;
   box.dataset.kind = kind;
 
-  // Brewed drinks don't clutter the drink card with dials — they live cleanly in Taste & Beans -> Taste Lab.
   $('compareWrap').hidden = kind === 'brew';
   if (kind === 'brew') { controlsFor = null; box.replaceChildren(); return; }
-  $('compareTitle').textContent = w.compare;
 
   const now = `${kind}:${lang}`;
   const slider = box.querySelector('.scale input');
   const primary = [];
-  const advanced = [];
   if (kind === 'milk') primary.push(slider && controlsFor === now ? slider.closest('.scale') : milkScale(w));
-  if (kind === 'milk') advanced.push(segmented(w.texture, [['silky', w.silky], ['foam', w.foam]], state.texture, (v) => move('texture', v)));
-  (kind === 'milk' ? advanced : primary).push(segmented(w.shots, [[1, w.single], [2, w.double]], state.shots, (v) => move('shots', v)));
-  const extras = L.addIns(cafe, state.group);
-  if (extras.length) (kind === 'milk' ? advanced : primary).push(el('div', { className: 'control', attrs: { role: 'group', 'aria-label': w.addIns } },
-    el('span', { className: 'control-label', textContent: w.addIns }),
-    el('div', { className: 'chips' }, ...extras.map((x) => el('button', { type: 'button', textContent: w[x], data: { value: x }, attrs: { 'aria-pressed': state.addIn === x }, onclick: () => move('addIn', x) })))));
-
-  const items = [...primary];
-  if (advanced.length) {
-    const sub = el('div', { className: 'expert-sub', attrs: { 'aria-hidden': !expert } }, el('div', { className: 'expert-sub-inner' }, ...advanced));
-    sub.inert = !expert;
-    items.push(sub);
+  else {
+    primary.push(segmented(w.shots, [[1, w.single], [2, w.double]], state.shots, (v) => move('shots', v)));
+    const extras = L.addIns(cafe, state.group);
+    if (extras.length) primary.push(el('div', { className: 'control', attrs: { role: 'group', 'aria-label': w.addIns } },
+      el('span', { className: 'control-label', textContent: w.addIns }),
+      el('div', { className: 'chips' }, ...extras.map((x) => el('button', { type: 'button', textContent: w[x], data: { value: x }, attrs: { 'aria-pressed': state.addIn === x }, onclick: () => move('addIn', x) })))));
   }
+
   controlsFor = now;
   keepFocus(box, () => {
-    if (slider && items[0]?.contains(slider)) {
-      while (box.lastChild !== items[0]) box.lastChild.remove();
-      box.append(...items.slice(1));
-    } else box.replaceChildren(...items);
+    if (slider && primary[0]?.contains(slider)) {
+      while (box.lastChild !== primary[0]) box.lastChild.remove();
+      box.append(...primary.slice(1));
+    } else box.replaceChildren(...primary);
   });
 
   const scale = box.querySelector('.scale');
@@ -505,24 +508,39 @@ function milkScale(w) {
 
 function renderExpert() {
   const d = drink(), w = ui(), now = parts(), list = L.layers(now);
+  const kind = cafe.groups.find((g) => g.id === state.group).controls;
   $('expertBtn').setAttribute('aria-checked', expert);
   $('expertTitle').textContent = w.expert;
   $('expertHint').textContent = w.expertHint;
   $('expertDrawer').setAttribute('aria-hidden', !expert);
   $('expertDrawer').inert = !expert;
 
-  $('tip').replaceChildren(el('strong', { textContent: w.guide }), ` ${t(d.tip)}`);
+  // Section 1 in Expert mode: Fine controls (for milk drinks)
+  const fine = [];
+  if (kind === 'milk') {
+    fine.push(segmented(w.texture, [['silky', w.silky], ['foam', w.foam]], state.texture, (v) => move('texture', v)));
+    fine.push(segmented(w.shots, [[1, w.single], [2, w.double]], state.shots, (v) => move('shots', v)));
+    const extras = L.addIns(cafe, state.group);
+    if (extras.length) fine.push(el('div', { className: 'control', attrs: { role: 'group', 'aria-label': w.addIns } },
+      el('span', { className: 'control-label', textContent: w.addIns }),
+      el('div', { className: 'chips' }, ...extras.map((x) => el('button', { type: 'button', textContent: w[x], data: { value: x }, attrs: { 'aria-pressed': state.addIn === x }, onclick: () => move('addIn', x) })))));
+  }
+  $('expertControlsCard').hidden = !fine.length;
+  $('expertControlsTitle').textContent = w.expertAdjust;
+  if (fine.length) keepFocus($('expertControls'), () => $('expertControls').replaceChildren(...fine));
+
+  // Section 2 in Expert mode: Exact ml recipe & taste clarity note
   fill($('inside'),
-    el('div', { className: 'inside-head' }, el('h2', { textContent: w.inside }), el('span', { className: 'inside-total', textContent: `${w.about} ${L.total(now)} ml` })),
-    el('div', { className: 'bar', attrs: { 'aria-hidden': 'true' } }, ...list.map(({ part, share }) => {
-      const piece = el('i', { className: `part-${part}` });
-      piece.style.flexGrow = share;
-      return piece;
-    })),
+    el('div', { className: 'inside-head' }, el('h3', { className: 'section-eyebrow', textContent: w.expertRecipe }), el('span', { className: 'inside-total', textContent: `${w.about} ${L.total(now)} ml` })),
     el('ul', { className: 'parts' }, ...list.map(({ part, ml }) => el('li', {}, el('i', { className: `dot part-${part}` }), w.part[part], el('b', { textContent: `${ml} ml` })))),
     el('p', { className: 'note', textContent: w.guideNote }),
+    d.profile && el('p', { className: 'note', textContent: w.profileNote }),
     reviewing && !cafe.ownerConfirmed ? el('p', { className: 'confirm', textContent: `${w.confirm}: ${d.source}` }) : null,
   );
+
+  // Section 3 in Expert mode: Barista craft tip + jump to Taste Lab
+  $('tip').replaceChildren(el('strong', { textContent: w.guide }), ` ${t(d.tip)}`);
+  $('labJump').textContent = w.openLab;
 }
 
 function keepFocus(box, rebuild) {
@@ -793,12 +811,8 @@ function renderCafe() {
 }
 
 function renderFooter() {
-  const w = ui(), { instagram, maps, website } = cafe.links;
-  const link = (href, name, text) => (href ? el('a', { className: `link link-${name}`, href, target: '_blank', rel: 'noopener' }, icon(name === 'website' ? 'globe' : name), text) : null);
   $('story').textContent = t(cafe.story);
-  fill($('links'),
-    link(instagram, 'instagram', w.instagram), link(maps, 'location', w.location), link(website, 'website', w.website),
-    el('button', { type: 'button', className: 'link link-share', onclick: share }, icon('share'), w.share));
+  $('links').hidden = true;
   $('credit').textContent = t(cafe.credit);
 }
 

@@ -73,18 +73,18 @@
         <div class="doors" id="doors" role="tablist" hidden></div>
         <div class="tiles" id="tiles" role="tabpanel"></div>
 
+        <!-- Simple base: taste + visual inside + sliders -->
         <section class="about">
           <div class="status-row">
             <p class="served" id="served"></p>
+            <p class="serving-inline" id="servingInline" hidden></p>
           </div>
           <p class="line" id="line"></p>
           <div class="profile" id="profile"></div>
-          <p class="profile-note" id="profileNote"></p>
-          <ul class="serving-tags" id="servingTags" hidden></ul>
+          <div class="visual-inside" id="visualInside"></div>
         </section>
 
         <section class="compare-wrap" id="compareWrap">
-          <h2 class="section-eyebrow" id="compareTitle"></h2>
           <section class="controls" id="controls"></section>
         </section>
 
@@ -98,10 +98,18 @@
           </button>
         </div>
 
+        <!-- Expert mode: logically organized deep dive -->
         <div class="expert-drawer" id="expertDrawer" aria-hidden="true">
           <div class="expert-inner">
-            <div class="inside" id="inside"></div>
-            <p class="tip" id="tip"></p>
+            <section class="expert-card" id="expertControlsCard" hidden>
+              <h3 class="section-eyebrow" id="expertControlsTitle"></h3>
+              <div class="controls" id="expertControls"></div>
+            </section>
+            <section class="expert-card" id="inside"></section>
+            <section class="expert-card expert-tip-card">
+              <p class="tip" id="tip"></p>
+            </section>
+            <button class="lab-jump" id="labJump" type="button"></button>
           </div>
         </div>
       </div>

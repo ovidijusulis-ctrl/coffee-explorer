@@ -252,9 +252,9 @@ h1:lang(ja) { font-size: clamp(23px, 7.8cqw, 52px); letter-spacing: .02em; line-
   .door svg { width: 18px; height: 18px; }
 }
 
-/* Selected drink card: status, experience line, 3 beginner gauges, serving tags */
+/* Selected drink card: status, experience line, 3 beginner gauges, visual inside */
 .about { margin-top: 2px; }
-.status-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
 .served {
   display: inline-flex; align-items: center; gap: 6px;
   font-size: 12px; font-weight: 650; padding: 4px 10px; border-radius: 99px;
@@ -262,13 +262,14 @@ h1:lang(ja) { font-size: clamp(23px, 7.8cqw, 52px); letter-spacing: .02em; line-
 .served svg { width: 13px; height: 13px; stroke-width: 2.4; }
 .served[data-served=true] { background: var(--olive-bg); color: var(--olive); }
 .served[data-served=false] { background: var(--wash); color: var(--muted); font-weight: 550; }
-.line { font: 450 clamp(22px, 5.8cqw, 30px)/1.24 var(--display); letter-spacing: -.015em; text-wrap: pretty; }
-.line:lang(ja) { font-size: 18px; line-height: 1.72; }
+.serving-inline { font-size: 12px; color: var(--muted); font-weight: 500; }
+.line { font: 450 clamp(21px, 5.5cqw, 28px)/1.26 var(--display); letter-spacing: -.015em; text-wrap: pretty; }
+.line:lang(ja) { font-size: 17px; line-height: 1.72; }
 
 /* Three equal-width 5-segment beginner taste gauges */
 .profile {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-  margin-top: 16px; padding: 12px 10px; border-radius: 16px;
+  margin-top: 14px; padding: 12px 10px; border-radius: 16px;
   background: var(--card); border: 1px solid var(--line);
 }
 .gauge { display: grid; justify-items: center; gap: 6px; text-align: center; }
@@ -281,16 +282,16 @@ h1:lang(ja) { font-size: clamp(23px, 7.8cqw, 52px); letter-spacing: .02em; line-
 }
 .gauge-dots i.is-on { background: var(--ink); transform: scale(1.06); }
 .gauge-val { font-size: 12px; font-weight: 650; color: var(--text); }
-.profile-note { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
 
-.serving-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.serving-tags li {
-  font-size: 12px; font-weight: 550; color: var(--ink);
-  padding: 4px 10px; border-radius: 99px; background: var(--wash);
-}
+/* Visual What's inside bar on base screen (clean proportions, no ml jargon) */
+.visual-inside { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+.visual-inside-head { font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.visual-inside-head:lang(ja) { font-size: 11.5px; }
+.visual-inside .bar { margin: 8px 0 9px; height: 12px; }
+.parts-simple { gap: 4px 14px; font-size: 12.5px; color: var(--ink); }
 
 /* Compare drinks + Milk scale */
-.compare-wrap { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.compare-wrap { margin-top: 18px; }
 .section-eyebrow {
   display: block; font-size: 11px; font-weight: 700; letter-spacing: .1em;
   text-transform: uppercase; color: var(--muted); margin-bottom: 10px;
@@ -388,7 +389,18 @@ input[type=range]::-moz-range-thumb {
 }
 .expert-toggle[aria-checked=true] .switch { background: var(--ink); }
 .expert-toggle[aria-checked=true] .switch::after { transform: translateX(18px); }
-.expert-inner > .inside { margin-top: 22px; }
+.expert-inner { display: grid; gap: 12px; padding-top: 14px; }
+.expert-card {
+  padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line);
+}
+.expert-card .section-eyebrow { margin-bottom: 10px; }
+.expert-card .inside-head { margin-bottom: 10px; }
+.expert-card .inside-head .section-eyebrow { margin-bottom: 0; }
+.expert-tip-card .tip { margin-top: 0; }
+.lab-jump {
+  width: 100%; border-radius: 14px; background: var(--wash); color: var(--ink);
+  font-size: 14px; font-weight: 600; padding-inline: 16px;
+}
 
 /* Recipe proportions & tip */
 .bar { display: flex; height: 14px; border-radius: 8px; overflow: hidden; margin: 12px 0; }
