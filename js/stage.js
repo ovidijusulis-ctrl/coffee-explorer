@@ -67,8 +67,8 @@ export class Stage {
     this.root.dataset.view = view;
     this.root.dataset.cup = drink.cup;
     this.root.toggleAttribute('data-brew', !!drink.brew);
-    this.#label();
-    if (same && this.vessel?.childElementCount && !this.drawn) return;
+    if (same && this.vessel?.childElementCount && !this.drawn) { this.#label(); return; }
+    this.labels?.replaceChildren();
     this.#swap(view === 'glass' ? drink.media?.glass : drink.media?.still);
   }
 
@@ -122,6 +122,17 @@ export class Stage {
       this.vessel = next;
       this.#turnable();
       this.#label();
+      // Gently warm the alternate glass view on normal connections so "See the layers" feels instant.
+      const alt = this.view === 'cup' ? this.drink?.media?.glass : this.drink?.media?.still;
+      const { saveData, effectiveType } = navigator.connection ?? {};
+      if (alt && !saveData && !/2g/.test(effectiveType ?? '')) {
+        this._prefetched ??= new Set();
+        if (!this._prefetched.has(alt)) {
+          this._prefetched.add(alt);
+          const warm = () => { const im = new Image(); im.decoding = 'async'; im.src = alt; };
+          typeof requestIdleCallback === 'function' ? requestIdleCallback(warm, { timeout: 1200 }) : setTimeout(warm, 350);
+        }
+      }
     };
     if (!src) { fallback(); reveal(); return; }
     const img = Object.assign(new Image(), { alt: '', draggable: false, fetchPriority: 'high', src });

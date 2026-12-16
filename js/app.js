@@ -641,10 +641,14 @@ function renderExpert() {
 
   // Section 2: Exact recipe + intensity note (milk-sweetness note ONLY when drink has milk)
   const hasMilk = (now.milk ?? 0) > 0 || (now.foam ?? 0) > 0;
-  const totalText = d.brew ? w.inCup(L.total(now)) : `${w.about} ${L.total(now)} ml`;
+  const totalMl = L.total(now);
+  const totalText = d.brew ? w.inCup(totalMl) : `${w.about} ${totalMl} ml`;
   fill($('inside'),
     el('div', { className: 'inside-head' }, el('h3', { className: 'section-eyebrow', textContent: w.expertRecipe }), el('span', { className: 'inside-total', textContent: totalText })),
-    el('ul', { className: 'parts' }, ...list.map(({ part, ml }) => el('li', {}, el('i', { className: `dot part-${part}` }), w.part[part], el('b', { textContent: `${ml} ml` })))),
+    el('ul', { className: 'parts' }, ...list.map(({ part, ml }) => {
+      const share = list.length > 1 && totalMl > 0 ? ` · ${Math.round((ml / totalMl) * 100)}%` : '';
+      return el('li', {}, el('i', { className: `dot part-${part}` }), w.part[part], el('b', { textContent: `${ml} ml${share}` }));
+    })),
     d.brew && el('p', { className: 'note', textContent: w.dose(d.brew.dose, L.brewTaste(d.brew, labDials).water) }),
     el('p', { className: 'note', textContent: w.guideNote }),
     d.profile && el('p', { className: 'note', textContent: hasMilk ? w.profileNote : w.profileNoteNoMilk }),
