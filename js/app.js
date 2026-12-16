@@ -29,6 +29,7 @@ const icons = {
   instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.5" cy="6.6" r=".6"/>',
   location: '<path d="M20 10q0 4-8 12-8-8-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/>',
   share: '<path d="M7 7l5-5 5 5M12 2v13M7 10H4v11h16V10h-3"/>',
+  tilt: '<rect x="7" y="4" width="10" height="16" rx="2" transform="rotate(-14 12 12)"/><path d="M3.5 14.5a10 10 0 0 1 0-5M20.5 9.5a10 10 0 0 1 0 5"/>',
 };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -88,6 +89,11 @@ async function start() {
     else { stage.play(); scrollTo({ top: 0, behavior: scrollBehavior() }); tapped(); }
   });
   $('viewBtn').addEventListener('click', () => { setView(stage.view === 'glass' ? 'cup' : 'glass'); tapped(); });
+  $('tiltBtn').addEventListener('click', async () => {
+    const res = await stage.toggleTilt();
+    if (res === 'insecure') toast(ui().tiltHttps);
+    else if (res === 'denied') toast(ui().tiltBlocked);
+  });
   $('moreMake').addEventListener('toggle', () => {
     if ($('moreMake').open && matchMedia('(max-width: 567px) and (orientation: portrait)').matches) {
       requestAnimationFrame(() => $('moreMake').scrollIntoView({ behavior: scrollBehavior(), block: 'start' }));
@@ -157,6 +163,13 @@ function renderStageControls() {
   const cup = stage.view === 'glass';
   fill($('viewBtn'), icon(cup ? 'black' : drink().brew ? 'brewed' : 'layers'), cup ? w.cup : drink().brew ? w.brewer : w.glass);
   $('viewBtn').setAttribute('aria-pressed', stage.view === 'glass');
+  const showTilt = !playing && stage.canTilt && (stage.needsTiltPermission || stage.tilt === 'on' || !isSecureContext);
+  $('tiltBtn').hidden = !showTilt;
+  if (showTilt) {
+    fill($('tiltBtn'), icon('tilt'), el('span', { className: 'tilt-text', textContent: w.tilt }));
+    $('tiltBtn').setAttribute('aria-label', w.tiltLabel);
+    $('tiltBtn').setAttribute('aria-pressed', stage.tilt === 'on');
+  }
   $('steps').hidden = !playing;
   $('steps').replaceChildren(...(playing ? [
     el('p', { className: 'step-name', textContent: t(clips[step]?.caption) }),

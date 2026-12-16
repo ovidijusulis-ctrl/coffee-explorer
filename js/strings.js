@@ -2,6 +2,7 @@
 export const strings = {
   en: {
     watch: 'Watch it made', replay: 'Watch again', stop: 'Stop', cup: 'In the cup', glass: 'See the layers', brewer: 'See the brewer',
+    tilt: 'Tilt', tiltLabel: 'Move phone to look around', tiltHttps: 'Phone motion needs a secure (https) link', tiltBlocked: 'Allow motion access in browser settings',
     onMenu: 'On the menu here', guide: 'Good to know',
     shots: 'Espresso', single: 'Single', double: 'Double',
     milk: 'Milk', lessMilk: 'Less', moreMilk: 'More', texture: 'Milk texture', silky: 'Silky', foam: 'Foamy',
@@ -31,6 +32,7 @@ export const strings = {
   },
   ja: {
     watch: '淹れる様子を見る', replay: 'もう一度見る', stop: '止める', cup: 'カップ', glass: '層を見る', brewer: '器具を見る',
+    tilt: '傾ける', tiltLabel: 'スマホを傾けて見回す', tiltHttps: '傾き連動には安全な(https)リンクが必要です', tiltBlocked: 'ブラウザの設定でモーションへのアクセスを許可してください',
     onMenu: '当店メニュー', guide: '豆知識',
     shots: 'エスプレッソ', single: 'シングル', double: 'ダブル',
     milk: 'ミルクの量', lessMilk: '少なめ', moreMilk: '多め', texture: 'ミルクの質感', silky: 'なめらか', foam: 'ふわふわ',

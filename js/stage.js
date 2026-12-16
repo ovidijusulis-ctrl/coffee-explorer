@@ -26,6 +26,7 @@ export class Stage {
     this.run = 0;
     this.target = { x: 0, y: 0 };
     this.now = { x: 0, y: 0 };
+    this.tilt = 'off'; // 'off' | 'on' | 'denied'
     this.#motion();
   }
 
@@ -188,8 +189,7 @@ export class Stage {
     this.#load(this.videos[0], this.clips[0]);
   }
 
-  // Looking around: swipe the scene on any phone, tilt it where the browser allows that without asking,
-  // or move the mouse. Scrolling adds a little height.
+  // Looking around: move/tilt the phone, swipe the scene, or move the mouse. Scrolling adds a little height.
   #motion() {
     const clamp = (n) => Math.max(-1, Math.min(1, n));
     let drag = null, lastTap = 0;
@@ -217,19 +217,74 @@ export class Stage {
     };
     addEventListener('pointerup', drop);
     addEventListener('pointercancel', drop);
+    this._dragging = () => !!drag;
     if (still.matches) return; // only move when the visitor moves it
 
-    addEventListener('scroll', () => this.#aim(this.target.x, Math.min(1, scrollY / 400)), { passive: true });
-    if (typeof DeviceOrientationEvent !== 'undefined' && !DeviceOrientationEvent.requestPermission) {
-      let level = null;
-      addEventListener('deviceorientation', ({ gamma, beta }) => {
-        if (gamma == null || drag) return;
-        this.touched = true;
-        level ??= beta;
-        level += (beta - level) * 0.02; // however the phone is held becomes "level"
-        this.#aim(clamp(gamma / 22), clamp((beta - level) / 22));
-      }, { passive: true });
+    addEventListener('scroll', () => {
+      if (this.tilt !== 'on') this.#aim(this.target.x, Math.min(1, scrollY / 400));
+    }, { passive: true });
+
+    // Android and other browsers that don't require a permission prompt start moving immediately on HTTPS.
+    if (this.canTilt && !this.needsTiltPermission && isSecureContext) this.#listenTilt(true);
+  }
+
+  get canTilt() {
+    return typeof DeviceOrientationEvent !== 'undefined' && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window);
+  }
+
+  get needsTiltPermission() {
+    return typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
+  }
+
+  /** Turn phone-tilt look-around on or off (must be called inside a tap on iOS). */
+  async toggleTilt() {
+    if (this.tilt === 'on') {
+      this.#stopTilt();
+      return 'off';
     }
+    if (!isSecureContext) return 'insecure';
+    if (this.needsTiltPermission) {
+      try {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res !== 'granted') { this.tilt = 'denied'; this.onChange(); return 'denied'; }
+      } catch {
+        this.tilt = 'denied';
+        this.onChange();
+        return 'denied';
+      }
+    }
+    this.#listenTilt(false);
+    return 'on';
+  }
+
+  #listenTilt(passive) {
+    if (this._onTilt) return;
+    const clamp = (n) => Math.max(-1, Math.min(1, n));
+    let baseX = null, baseY = null;
+    if (!passive) { this.tilt = 'on'; this.onChange(); }
+    this._onTilt = ({ gamma, beta }) => {
+      if (gamma == null || beta == null || this._dragging?.() || this.playing) return;
+      if (this.tilt !== 'on') { this.tilt = 'on'; this.onChange(); }
+      this.touched = true;
+      // Match portrait or landscape so tilting the phone left/right always moves horizontally.
+      const angle = ((screen.orientation?.angle ?? window.orientation ?? 0) + 360) % 360;
+      const side = angle === 90 ? beta : angle === 270 ? -beta : gamma;
+      const pitch = angle === 90 ? -gamma : angle === 270 ? gamma : beta;
+      if (baseX == null) { baseX = Math.abs(side) < 20 ? side : 0; baseY = pitch; }
+      baseY += (pitch - baseY) * 0.015; // gently adapts to how the phone is held
+      // Window parallax: tilting the right edge away peeks from the left around the cup.
+      const tx = clamp(-(side - baseX) / 16);
+      const ty = clamp((pitch - baseY) / 18);
+      this.#aim(tx, ty, 0.22);
+    };
+    addEventListener('deviceorientation', this._onTilt, { passive: true });
+  }
+
+  #stopTilt() {
+    if (this._onTilt) { removeEventListener('deviceorientation', this._onTilt); this._onTilt = null; }
+    this.tilt = 'off';
+    this.#aim(0, Math.min(1, scrollY / 400), 0.08);
+    this.onChange();
   }
 
   /** One slow glance left and right on arrival, so people find out they can look around. */

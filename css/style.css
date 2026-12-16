@@ -106,6 +106,9 @@ h1:lang(ja) { font-size: clamp(23px, 8cqw, 54px); letter-spacing: .02em; line-he
 }
 .stage-actions button:lang(ja) { font-size: 13px; }
 .stage-actions .watch { background: var(--bg); color: var(--ink); border-color: transparent; }
+.stage-actions .tilt { padding-inline: 12px; min-width: 44px; }
+.stage-actions .tilt[aria-pressed=true] { background: var(--bg); color: var(--ink); border-color: transparent; }
+.stage-actions:has(.watch:not([hidden])) .tilt-text { display: none; }
 .watch svg { width: 15px; height: 15px; }
 .steps { position: absolute; inset: auto 120px calc(var(--lip) + 19px) var(--side); }
 .step-name { font-size: 15px; font-weight: 600; line-height: 1.35; }
@@ -479,6 +482,9 @@ input[type=range]::-moz-range-thumb {
   .layers, .clip { mask-image: linear-gradient(transparent, black 24%); }
   .stage-actions { bottom: 28px; }
   .drink-title { top: 19svh; }
+}
+@container (max-width: 340px) {
+  .stage-actions .tilt-text { display: none; }
 }
 @container (max-width: 310px) {
   .stage-actions button, .stage-actions button:lang(ja) { font-size: 12px; padding-inline: 9px; gap: 4px; }
