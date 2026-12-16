@@ -9,7 +9,7 @@
   <link rel="icon" href="media/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300..700&family=Noto+Sans+JP:wght@300..600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..700&amp;family=Newsreader:opsz,wght@60,450&amp;display=swap">
   <link rel="stylesheet" href="css/style.css">
   <link rel="modulepreload" href="js/logic.js">
   <script type="module" src="js/app.js"></script>
@@ -36,10 +36,9 @@
       <div class="drink-title" aria-live="polite">
         <h1 id="drinkName"></h1>
         <p class="drink-alt" id="drinkAlt"></p>
-        <p class="served" id="served" hidden></p>
       </div>
 
-      <div class="steps" id="steps" hidden></div>
+      <div class="steps" id="steps" aria-live="polite" hidden></div>
 
       <div class="stage-actions">
         <button class="watch" id="watchBtn" type="button" hidden></button>
@@ -52,6 +51,7 @@
       <div class="tiles" id="tiles" role="tabpanel"></div>
       <section class="controls" id="controls"></section>
       <section class="about">
+        <p class="served" id="served" hidden></p>
         <p class="line" id="line"></p>
         <div class="inside" id="inside"></div>
         <p class="tip" id="tip"></p>

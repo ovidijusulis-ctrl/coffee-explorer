@@ -1,4 +1,4 @@
-import { drawDrink } from './drawn.js';
+import { drawDrink, drawnLabels } from './drawn.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const SHIFT = 14; // how far the nearest layer moves, in px
@@ -37,7 +37,7 @@ export class Stage {
       return layer;
     }));
     this.moving = [...this.layersEl.children, ...this.vessels];
-    if (manifest) this.manifest = await fetch(manifest).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (manifest && depths.length) this.manifest = await fetch(manifest).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     this.#label();
   }
 
@@ -48,6 +48,8 @@ export class Stage {
     if (this.drink?.id !== drink.id) this.watched = false;
     Object.assign(this, { drink, parts, words, view });
     this.root.dataset.view = view;
+    this.root.dataset.cup = drink.cup;
+    this.root.toggleAttribute('data-brew', !!drink.brew);
     this.#label();
     if (same && this.vessel?.childElementCount && !this.drawn) return;
     this.#swap(view === 'glass' ? drink.media?.glass : drink.media?.still);
@@ -58,13 +60,19 @@ export class Stage {
 
   #swap(src) {
     const next = this.vessels.find((v) => v !== this.vessel);
-    const fallback = () => { next.innerHTML = drawDrink(this.drink, this.parts); this.drawn = true; };
+    const fallback = () => {
+      next.innerHTML = drawDrink(this.drink, this.parts, this.view);
+      const mark = next.querySelector('.cup-mark');
+      if (mark) mark.textContent = this.root.querySelector('.logo').textContent;
+      this.drawn = true;
+    };
     const turn = (this.turn = (this.turn ?? 0) + 1);
     const reveal = () => {
       if (turn !== this.turn) return;
       this.vessel?.classList.remove('is-on');
       next.classList.add('is-on');
       this.vessel = next;
+      this.#label();
     };
     if (!src) { fallback(); reveal(); return; }
     const img = Object.assign(new Image(), { alt: '', draggable: false, src });
@@ -75,10 +83,14 @@ export class Stage {
   /** Name each layer beside the glass, where the render says they are. */
   #label() {
     if (!this.labels) return;
-    const marks = this.view === 'glass' && this.words ? this.manifest?.[this.drink?.id]?.labels ?? [] : [];
+    let marks = [];
+    if (this.view === 'glass' && this.words && !this.drink.brew) {
+      marks = this.drawn ? drawnLabels(this.parts) : this.manifest?.[this.drink.id]?.labels ?? drawnLabels(this.parts, true);
+    }
     this.labels.replaceChildren(...marks.map(({ part, x, y }) => {
       const el = Object.assign(document.createElement('span'), { className: 'layer-label', textContent: this.words[part] ?? part });
-      el.style.left = `${x * 100}%`;
+      el.dataset.side = x < .5 ? 'left' : 'right';
+      el.style.setProperty('--anchor', x < .5 ? 1 - x : x);
       el.style.top = `${y * 100}%`;
       return el;
     }));

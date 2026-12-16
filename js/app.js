@@ -16,6 +16,30 @@ const el = (tag, props = {}, ...children) => {
 /** replaceChildren, but empty slots are skipped instead of printed as "null". */
 const fill = (node, ...children) => node.replaceChildren(...children.filter((c) => c != null && c !== false));
 
+// Single-stroke menu illustrations. Labels carry the accessible names.
+const icons = {
+  black: '<path d="M3 7h14v4c0 4-2 6-6 6H9c-4 0-6-2-6-6zM17 8h2a3 3 0 0 1 0 6h-2M2 20h18"/>',
+  milk: '<path d="M2 4l4 1h10l1 14c-2 2-10 2-13 0L5 8zM17 8h2a2 2 0 0 1 2 2l-1 5a2 2 0 0 1-2 1h-1M8 9l-1 7"/>',
+  brewed: '<path d="M2 4h17l-6 11H8zM18 6h2c4 0 1 6-4 6M4 16h13M6 19l-1 2h11l-1-2M7 7l2 5m3-5-1 5"/>',
+  globe: '<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/>',
+  layers: '<path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+  play: '<path fill="currentColor" d="M6 4q0-2 2-1l13 8q1.5 1 0 2L8 21q-2 1-2-1z"/>',
+  stop: '<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>',
+  replay: '<path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/>',
+  instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.5" cy="6.6" r=".6"/>',
+  location: '<path d="M20 10q0 4-8 12-8-8-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/>',
+  share: '<path d="M7 7l5-5 5 5M12 2v13M7 10H4v11h16V10h-3"/>',
+};
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = icons[name] ?? '';
+  return svg;
+}
+
+const scrollBehavior = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+
 const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private browsing */ } },
@@ -61,7 +85,7 @@ async function start() {
   $('langBtn').hidden = cafe.languages.length < 2;
   $('watchBtn').addEventListener('click', () => {
     if (stage.playing) stage.stop();
-    else { stage.play(); scrollTo({ top: 0, behavior: 'smooth' }); tapped(); }
+    else { stage.play(); scrollTo({ top: 0, behavior: scrollBehavior() }); tapped(); }
   });
   $('viewBtn').addEventListener('click', () => { setView(stage.view === 'glass' ? 'cup' : 'glass'); tapped(); });
   addEventListener('hashchange', () => {
@@ -91,12 +115,13 @@ function render() {
   document.title = `${t(d.name)} | ${cafe.logo} ${t(cafe.appTitle)}`;
   $('logo').textContent = cafe.logo;
   $('appTitle').textContent = t(cafe.appTitle);
-  $('langBtn').textContent = w.language;
+  fill($('langBtn'), icon('globe'), w.language);
   $('langBtn').setAttribute('aria-label', w.languageLabel);
 
   $('drinkName').textContent = t(d.name);
   const other = cafe.languages.find((l) => l !== lang);
   $('drinkAlt').textContent = other ? d.name[other] : '';
+  $('langBtn').lang = other ?? lang;
   $('drinkAlt').lang = other ?? lang;
   $('served').hidden = !d.served;
   $('served').textContent = w.onMenu;
@@ -115,10 +140,12 @@ function render() {
 function renderStageControls() {
   const w = ui(), { playing, step, clips } = stage;
   $('watchBtn').hidden = !stage.canWatch;
-  $('watchBtn').textContent = playing ? w.stop : stage.watched ? w.replay : w.watch;
+  const action = playing ? 'stop' : stage.watched ? 'replay' : 'watch';
+  fill($('watchBtn'), icon(action === 'watch' ? 'play' : action), w[action]);
   $('watchBtn').dataset.state = playing ? 'playing' : stage.watched ? 'watched' : 'ready';
   $('viewBtn').hidden = playing;
-  $('viewBtn').textContent = stage.view === 'glass' ? w.cup : drink().brew ? w.brewer : w.glass;
+  const cup = stage.view === 'glass';
+  fill($('viewBtn'), icon(cup ? 'black' : drink().brew ? 'brewed' : 'layers'), cup ? w.cup : drink().brew ? w.brewer : w.glass);
   $('viewBtn').setAttribute('aria-pressed', stage.view === 'glass');
   $('steps').hidden = !playing;
   $('steps').replaceChildren(...(playing ? [
@@ -141,7 +168,7 @@ function renderDoors() {
         openDoor(groups[(groups.indexOf(g.id) + by + groups.length) % groups.length]);
         $('doors').querySelector('[aria-selected=true]').focus();
       },
-    }, el('span', { className: 'door-name', textContent: t(g.name) }), el('span', { className: 'door-hint', textContent: t(g.hint) }));
+    }, icon(g.id), el('span', { className: 'door-name', textContent: t(g.name) }), el('span', { className: 'door-hint', textContent: t(g.hint) }));
   }));
 }
 
@@ -158,7 +185,8 @@ let tilesFor;
 function renderTiles() {
   const list = cafe.drinks.filter((d) => d.group === state.group);
   const now = `${state.group}:${lang}`;
-  if (tilesFor !== now) {
+  const fresh = tilesFor !== now;
+  if (fresh) {
     tilesFor = now;
     const other = cafe.languages.find((l) => l !== lang);
     $('tiles').dataset.count = list.length;
@@ -177,15 +205,15 @@ function renderTiles() {
   for (const tile of $('tiles').children) {
     const on = tile.dataset.drink === state.drink;
     tile.setAttribute('aria-pressed', on);
-    if (on) reveal(tile);
+    if (on) reveal(tile, fresh);
   }
 }
 
 /** Keep the chosen tile in view without scrolling the page itself. */
-function reveal(tile) {
+function reveal(tile, fresh) {
   const box = tile.parentElement;
   if (box.scrollWidth <= box.clientWidth) return;
-  box.scrollTo({ left: tile.offsetLeft - (box.clientWidth - tile.offsetWidth) / 2, behavior: 'smooth' });
+  box.scrollTo({ left: tile.offsetLeft - (box.clientWidth - tile.offsetWidth) / 2, behavior: fresh ? 'instant' : scrollBehavior() });
 }
 
 const segmented = (label, options, current, onPick) => el('div', { className: 'control', attrs: { role: 'group', 'aria-label': label } },
@@ -202,7 +230,7 @@ function renderControls() {
 
   // Dragging the milk scale must not rebuild the slider under the finger.
   const now = `${kind}:${lang}`;
-  const slider = box.querySelector('input[type=range]');
+  const slider = box.querySelector('.scale input');
   const items = [];
   if (kind === 'milk') items.push(slider && controlsFor === now ? slider.closest('.scale') : milkScale(w));
   if (kind === 'milk') items.push(segmented(w.texture, [['silky', w.silky], ['foam', w.foam]], state.texture, (v) => move('texture', v)));
@@ -212,7 +240,13 @@ function renderControls() {
     el('span', { className: 'control-label', textContent: w.addIns }),
     el('div', { className: 'chips' }, ...extras.map((x) => el('button', { type: 'button', textContent: w[x], data: { value: x }, attrs: { 'aria-pressed': state.addIn === x }, onclick: () => move('addIn', x) })))));
   controlsFor = now;
-  keepFocus(box, () => box.replaceChildren(...items));
+  keepFocus(box, () => {
+    // Re-inserting a live range, even the same DOM node, cancels the drag.
+    if (slider && items[0].contains(slider)) {
+      while (box.lastChild !== items[0]) box.lastChild.remove();
+      box.append(...items.slice(1));
+    } else box.replaceChildren(...items);
+  });
 
   const scale = box.querySelector('.scale');
   if (scale) {
@@ -220,23 +254,29 @@ function renderControls() {
     const at = stops.findIndex((s) => s.controls.milkStop === state.milkStop);
     input.value = at;
     input.setAttribute('aria-valuetext', t(d.name));
-    input.style.setProperty('--at', at / Math.max(1, stops.length - 1));
-    scale.querySelectorAll('.stop').forEach((s, i) => s.classList.toggle('is-on', i === at));
+    scale.style.setProperty('--at', at / Math.max(1, stops.length - 1));
+    scale.querySelectorAll('.stop').forEach((s, i) => s.setAttribute('aria-pressed', i === at));
   }
 }
 
 function milkScale(w) {
   const stops = L.milkStops(cafe, state.group);
+  const other = cafe.languages.find((l) => l !== lang);
   const input = el('input', { type: 'range', min: 0, max: stops.length - 1, step: 1, attrs: { 'aria-label': w.milk } });
   input.addEventListener('input', () => {
     const { milkStop } = stops[input.value].controls;
     if (milkStop !== state.milkStop || state.addIn) set(L.change(cafe, state, 'milkStop', milkStop));
   });
   input.addEventListener('change', tapped);
-  return el('div', { className: 'scale control' },
+  const scale = el('div', { className: 'scale control' },
     el('div', { className: 'scale-head' }, el('span', { className: 'control-label', textContent: w.milk }), el('span', { className: 'scale-ends', textContent: `${w.lessMilk} → ${w.moreMilk}` })),
-    el('div', { className: 'track' }, input),
-    el('div', { className: 'stops' }, ...stops.map((s, i) => el('button', { type: 'button', className: 'stop', tabIndex: -1, textContent: s.shortName ? t(s.shortName) : t(s.name), onclick: () => { input.value = i; move('milkStop', s.controls.milkStop); } }))));
+    el('div', { className: 'track' }, el('div', { className: 'ticks' }, ...stops.map(() => el('i'))), input),
+    el('div', { className: 'stops' }, ...stops.map((s, i) => el('button', { type: 'button', className: 'stop', tabIndex: -1,
+      onclick: () => { input.value = i; move('milkStop', s.controls.milkStop); },
+    }, el('span', { textContent: t(s.shortName ?? s.name) }),
+    other && el('span', { lang: other, textContent: (s.shortName ?? s.name)[other] })))));
+  scale.style.setProperty('--count', stops.length);
+  return scale;
 }
 
 /** Rebuilding a group of buttons must not drop keyboard focus. */
@@ -332,11 +372,11 @@ function renderBean() {
 
 function renderFooter() {
   const w = ui(), { instagram, maps, website } = cafe.links;
-  const link = (href, name, text) => (href ? el('a', { className: `link link-${name}`, href, target: '_blank', rel: 'noopener', textContent: text }) : null);
+  const link = (href, name, text) => (href ? el('a', { className: `link link-${name}`, href, target: '_blank', rel: 'noopener' }, icon(name === 'website' ? 'globe' : name), text) : null);
   $('story').textContent = t(cafe.story);
   fill($('links'),
     link(instagram, 'instagram', w.instagram), link(maps, 'location', w.location), link(website, 'website', w.website),
-    el('button', { type: 'button', className: 'link link-share', textContent: w.share, onclick: share }));
+    el('button', { type: 'button', className: 'link link-share', onclick: share }, icon('share'), w.share));
   $('credit').textContent = t(cafe.credit);
   $('reviewTitle').textContent = w.reviewTitle;
   $('reviewText').textContent = w.reviewText(cafe.name);
@@ -389,5 +429,7 @@ function setUpReview() {
 start().catch((error) => {
   console.error(error);
   const w = strings[(navigator.language ?? 'en').startsWith('ja') ? 'ja' : 'en'];
+  document.documentElement.lang = w === strings.ja ? 'ja' : 'en';
+  $('app').removeAttribute('aria-busy');
   $('app').replaceChildren(el('div', { className: 'load-error' }, el('p', { textContent: w.loadError }), el('button', { type: 'button', textContent: w.retry, onclick: () => location.reload() })));
 });

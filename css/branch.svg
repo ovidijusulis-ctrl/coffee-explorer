@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 145" stroke="#e7d0a2" stroke-width="1" fill="none">
+  <path d="M130 0Q82 60 71 98M81 73L39 57M92 54l-5-31M75 83l17 3"/>
+  <g id="leaf">
+    <path d="M74 80C47 60 24 77 5 100c19-2 40 16 69-20ZM69 81Q42 82 12 98M23 93l14 6M34 89l15 8M46 85l12 7M56 83l9 3M28 89l7-12M40 85l8-12M52 82l7-9"/>
+  </g>
+  <use href="#leaf" transform="translate(-14 -52) rotate(40 58 103) scale(.95)"/>
+  <use href="#leaf" transform="translate(155 7) scale(-.85 .9) rotate(-38 74 80)"/>
+  <use href="#leaf" transform="translate(25 175) rotate(-62) scale(.68)"/>
+  <g id="cherry">
+    <ellipse cx="72" cy="62" rx="8" ry="10" transform="rotate(-35 72 62)"/>
+    <path d="M69 55q-6 3-2 9M71 69l3 1 2-2"/>
+  </g>
+  <use href="#cherry" x="16" y="8"/><use href="#cherry" x="30" y="-10"/>
+  <use href="#cherry" x="8" y="-15"/><use href="#cherry" x="-9" y="38"/>
+</svg>
