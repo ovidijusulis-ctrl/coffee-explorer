@@ -1,0 +1,168 @@
+{
+  "_readme": "Everything café-specific lives here. A new café = a new copy of this file plus new media. Every recipe number and bean note is OWNER TO CONFIRM until ownerConfirmed is true. Open the app with ?review to see the marks.",
+  "id": "the-kokubo",
+  "ownerConfirmed": false,
+  "name": "the;kokubo",
+  "logo": "the;",
+  "appTitle": { "en": "coffee explorer", "ja": "コーヒーエクスプローラー" },
+  "story": { "en": "Hand-roasted coffee in Kokubo, Kofu", "ja": "甲府・国母の自家焙煎コーヒー" },
+  "languages": ["en", "ja"],
+  "colors": {
+    "bg": "#f7f5f2",
+    "text": "#1a1a1a",
+    "accent": "#8b7355",
+    "wall": "#1f2022"
+  },
+  "links": {
+    "instagram": "https://www.instagram.com/the_kokubo/",
+    "maps": "https://maps.app.goo.gl/HT3Eekse4XFGaQmx7",
+    "website": null
+  },
+  "review": {
+    "googlePlaceId": "ChIJd6TGLaL5G2ARoLXPO3LzKNQ",
+    "minTaps": 3,
+    "minSeconds": 30,
+    "waitDaysAfterLater": 14
+  },
+  "stage": {
+    "plate": "media/stage/plate.webp",
+    "layers": [
+      { "src": "media/stage/back.webp", "depth": 0.25 },
+      { "src": "media/stage/middle.webp", "depth": 0.6 },
+      { "src": "media/stage/front.webp", "depth": 1 }
+    ],
+    "manifest": "media/manifest.json"
+  },
+  "groups": [
+    { "id": "black", "controls": "espresso", "name": { "en": "Espresso", "ja": "エスプレッソ" }, "hint": { "en": "Just the shot, or lengthened", "ja": "そのまま、または割って" } },
+    { "id": "milk", "controls": "milk", "name": { "en": "With milk", "ja": "ミルク" }, "hint": { "en": "Least milk to most", "ja": "ミルク少なめから多めへ" } },
+    { "id": "brewed", "controls": "brew", "name": { "en": "Brewed", "ja": "ドリップ" }, "hint": { "en": "Filter coffee by hand", "ja": "一杯ずつ手で淹れる" } }
+  ],
+  "defaultDrink": "latte",
+  "drinks": [
+    {
+      "id": "espresso", "group": "black", "served": true,
+      "name": { "en": "Espresso", "ja": "エスプレッソ" },
+      "line": { "en": "Pure, concentrated coffee. The base of almost every drink here.", "ja": "凝縮されたコーヒーそのもの。多くのドリンクの土台です。" },
+      "tip": { "en": "The golden layer on top is crema: oils and gas pushed out under pressure. It fades in a minute or two, so drink it fresh.", "ja": "表面の黄金色の泡は「クレマ」。圧力で押し出された油分とガスで、1〜2分で消えるので淹れたてをどうぞ。" },
+      "controls": { "shots": 1 }, "parts": { "espresso": 30 }, "cup": "espresso-cup", "source": "old app"
+    },
+    {
+      "id": "doppio", "group": "black", "served": false,
+      "name": { "en": "Doppio", "ja": "ドッピオ" },
+      "line": { "en": "Two shots in one cup. Same taste, twice the coffee.", "ja": "一杯に2ショット。味はそのまま、量は2倍。" },
+      "tip": { "en": "Doppio is Italian for double. Many specialty cafés pull a double by default and build their milk drinks on it.", "ja": "「ドッピオ」はイタリア語で「2倍」。ダブルを基本にする専門店も多くあります。" },
+      "controls": { "shots": 2 }, "parts": { "espresso": 60 }, "cup": "espresso-cup", "source": "old app"
+    },
+    {
+      "id": "americano", "group": "black", "served": true,
+      "name": { "en": "Americano", "ja": "アメリカーノ" },
+      "line": { "en": "Espresso with hot water. Light body, same flavour.", "ja": "エスプレッソをお湯で割って。軽い口当たりで風味はそのまま。" },
+      "tip": { "en": "Pour the espresso over the water, not the other way round, and more of the crema survives.", "ja": "お湯の上にエスプレッソを注ぐと、クレマがきれいに残ります。" },
+      "controls": { "shots": 2, "addIn": "hotWater" }, "parts": { "water": 180, "espresso": 60 }, "onShots": "scale", "cup": "the-cup",
+      "source": "old app ratio (25/75, 240 ml). That works out to a double shot; the old app said single"
+    },
+    {
+      "id": "espresso-tonic", "group": "black", "served": true,
+      "name": { "en": "Espresso Tonic", "ja": "エスプレッソトニック" },
+      "line": { "en": "Espresso floated over iced tonic water. Bright, bitter, sparkling.", "ja": "氷とトニックウォーターにエスプレッソを浮かべて。爽やかでほろ苦い一杯。" },
+      "tip": { "en": "Poured slowly over ice, the espresso floats on the tonic. Fruity, lightly roasted beans suit it best.", "ja": "氷の上からゆっくり注ぐと層になります。果実味のある浅煎りの豆がよく合います。" },
+      "controls": { "shots": 2, "addIn": "tonic" }, "parts": { "tonic": 120, "espresso": 60 }, "ice": true, "onShots": "fill", "cup": "tall-glass",
+      "source": "new drink, common recipe"
+    },
+    {
+      "id": "macchiato", "group": "milk", "served": false,
+      "name": { "en": "Macchiato", "ja": "マキアート" },
+      "line": { "en": "Espresso marked with a spoonful of milk foam.", "ja": "エスプレッソに、ミルクの泡をスプーン一杯。" },
+      "tip": { "en": "Macchiato means marked or stained. The foam softens the first sip and leaves the rest strong.", "ja": "「マキアート」は「染みのついた」という意味。ひと口目がやわらかくなります。" },
+      "controls": { "shots": 1, "milkStop": 0, "texture": "foam" }, "parts": { "espresso": 30, "foam": 15 }, "onShots": "scale", "cup": "espresso-cup",
+      "source": "new drink, common recipe"
+    },
+    {
+      "id": "cortado", "group": "milk", "served": true,
+      "name": { "en": "Cortado", "ja": "コルタード" },
+      "line": { "en": "Equal parts espresso and warm milk. Small, smooth, still strong.", "ja": "エスプレッソと温かいミルクを同量で。小さくても、しっかりした味。" },
+      "tip": { "en": "Cortado is Spanish for cut. The milk cuts the sharpness of the espresso without hiding it.", "ja": "スペイン語で「切る」。ミルクが苦みや酸味の角をまるくします。" },
+      "controls": { "shots": 1, "milkStop": 1, "texture": "silky" }, "parts": { "espresso": 30, "milk": 30 }, "onShots": "scale", "cup": "cortado-glass", "source": "old app"
+    },
+    {
+      "id": "flat-white", "group": "milk", "served": false,
+      "name": { "en": "Flat White", "ja": "フラットホワイト" },
+      "shortName": { "en": "Flat White", "ja": "フラット\nホワイト" },
+      "line": { "en": "Double shot under a thin, glossy layer of microfoam.", "ja": "ダブルショットに、きめ細かいミルクを薄く重ねて。" },
+      "tip": { "en": "From Australia and New Zealand. Stronger than a latte because the cup is smaller and the shot is double.", "ja": "オーストラリア・ニュージーランド生まれ。カップが小さくダブルショットなので、ラテより濃い味わいです。" },
+      "controls": { "shots": 2, "milkStop": 2, "texture": "silky" }, "parts": { "espresso": 60, "milk": 82, "foam": 8 }, "onShots": "fill", "cup": "the-cup", "source": "old app"
+    },
+    {
+      "id": "cappuccino", "group": "milk", "served": false,
+      "name": { "en": "Cappuccino", "ja": "カプチーノ" },
+      "line": { "en": "Espresso, milk and foam in equal thirds. Airy on top, rich below.", "ja": "エスプレッソ、ミルク、泡を3分の1ずつ。上はふんわり、下は濃厚。" },
+      "tip": { "en": "Foam is milk stretched with more air. It holds heat in and makes the drink taste sweeter and lighter.", "ja": "空気を多く含ませた泡が、温かさを保ち、軽く甘い口当たりにします。" },
+      "controls": { "shots": 2, "milkStop": 3, "texture": "foam" }, "parts": { "espresso": 60, "milk": 60, "foam": 60 }, "onShots": "fill", "cup": "the-cup",
+      "source": "old app thirds, but 180 ml with a double shot. The old app's 240 ml from one shot cannot be equal thirds"
+    },
+    {
+      "id": "latte", "group": "milk", "served": true,
+      "name": { "en": "Caffè Latte", "ja": "カフェラテ" },
+      "line": { "en": "A little espresso, a lot of silky steamed milk. The gentlest one.", "ja": "少しのエスプレッソに、たっぷりのなめらかなミルク。いちばんやさしい味。" },
+      "tip": { "en": "The milk is steamed to about 60 to 65°C, where it tastes sweetest. Any hotter and the sweetness drops away.", "ja": "ミルクは60〜65℃がいちばん甘く感じられます。熱くしすぎると甘みが消えてしまいます。" },
+      "controls": { "shots": 1, "milkStop": 4, "texture": "silky" }, "parts": { "espresso": 36, "milk": 180, "foam": 24 }, "onShots": "fill", "cup": "the-cup", "source": "old app"
+    },
+    {
+      "id": "mocha", "group": "milk", "served": true,
+      "name": { "en": "Mocha", "ja": "カフェモカ" },
+      "line": { "en": "Espresso, chocolate and steamed milk. Dessert in a cup.", "ja": "エスプレッソとチョコレート、ミルク。デザートのような一杯。" },
+      "tip": { "en": "The hot espresso melts the chocolate first, then the milk goes in, so nothing sinks to the bottom.", "ja": "先に熱いエスプレッソでチョコレートを溶かしてから、ミルクを注ぎます。" },
+      "controls": { "shots": 1, "milkStop": 4, "texture": "silky", "addIn": "chocolate" }, "parts": { "chocolate": 48, "espresso": 36, "milk": 132, "foam": 24 }, "onShots": "fill", "cup": "the-cup", "source": "old app"
+    },
+    {
+      "id": "pour-over", "group": "brewed", "served": false,
+      "name": { "en": "Pour-over", "ja": "ハンドドリップ" },
+      "line": { "en": "Hot water poured slowly by hand through fresh grounds. Clean and clear.", "ja": "挽きたての粉に、ゆっくりお湯を注いで。すっきりと澄んだ味。" },
+      "tip": { "en": "The first small pour is the bloom. Fresh coffee swells as gas escapes, which lets the rest of the water in evenly.", "ja": "最初の少量の注湯が「蒸らし」。新鮮な粉はガスを出してふくらみ、お湯が均一に通ります。" },
+      "controls": {}, "parts": { "coffee": 240 }, "cup": "the-cup", "source": "new drink, common recipe",
+      "brew": {
+        "dose": 15,
+        "ratio": { "min": 13, "max": 19, "step": 0.5, "default": 16 },
+        "grind": { "min": 1, "max": 5, "step": 1, "default": 3 },
+        "temp": { "min": 80, "max": 98, "step": 1, "default": 92 },
+        "time": { "min": 90, "max": 270, "step": 15, "default": 165 }
+      }
+    },
+    {
+      "id": "aeropress", "group": "brewed", "served": false,
+      "name": { "en": "AeroPress", "ja": "エアロプレス" },
+      "line": { "en": "Steeped, then pressed by hand. Rich, sweet and quick.", "ja": "浸してから、手で押し出す。コクと甘みのある一杯が短時間で。" },
+      "tip": { "en": "Press slowly and stop when it hisses. That last squeeze of air and water is where the bitterness is.", "ja": "ゆっくり押して、シューッと音がしたら止めるのがコツ。最後まで押すと苦みが出ます。" },
+      "controls": {}, "parts": { "coffee": 200 }, "cup": "tumbler", "source": "new drink, common recipe",
+      "brew": {
+        "dose": 15,
+        "ratio": { "min": 10, "max": 17, "step": 0.5, "default": 13.5 },
+        "grind": { "min": 1, "max": 5, "step": 1, "default": 2 },
+        "temp": { "min": 75, "max": 96, "step": 1, "default": 85 },
+        "time": { "min": 45, "max": 180, "step": 15, "default": 105 }
+      }
+    }
+  ],
+  "beans": [
+    { "id": "ethiopia-hama", "origin": { "en": "Ethiopia", "ja": "エチオピア" }, "farm": "Hama Kebele", "process": { "en": "Washed", "ja": "ウォッシュド" }, "roast": null,
+      "notes": { "en": ["black tea", "honey", "balanced"], "ja": ["紅茶", "はちみつ", "バランス"] },
+      "text": { "en": "Well balanced and light like black tea, with a sweet, honeyed finish that lingers.", "ja": "バランスの良い、紅茶のような軽やかな口当たりと、はちみつを思わせる甘い余韻が心地よく続きます。" } },
+    { "id": "ethiopia-shantawene", "origin": { "en": "Ethiopia", "ja": "エチオピア" }, "farm": "Shantawene, Nigussie Gemeda", "process": { "en": "Natural", "ja": "ナチュラル" }, "roast": { "en": "Light roast", "ja": "浅煎り" },
+      "notes": { "en": ["white peach", "floral", "juicy"], "ja": ["白桃", "華やか", "ジューシー"] },
+      "text": { "en": "Juicy sweetness like white peach and a floral aroma. The fruit opens up as the cup cools.", "ja": "白桃を思わせるジューシーな甘みと華やかな香り。温度の変化とともに広がる、豊かな果実感をお楽しみください。" } },
+    { "id": "ethiopia-anasora", "origin": { "en": "Ethiopia", "ja": "エチオピア" }, "farm": "Anasora", "process": { "en": "Anaerobic natural", "ja": "アナエロビックナチュラル" }, "roast": { "en": "Medium-light roast", "ja": "中浅煎り" },
+      "notes": { "en": ["red wine", "berries", "dark chocolate"], "ja": ["赤ワイン", "ベリー", "ダークチョコ"] },
+      "text": { "en": "A red wine aroma, berries soaked in spirits, and a dark chocolate finish.", "ja": "鼻に抜ける赤ワインのような香りと、アルコールに漬けたベリー、ダークチョコの余韻。" } },
+    { "id": "china-dehong", "origin": { "en": "China", "ja": "中国" }, "farm": "Dehong, Yuan Yi Yuan", "process": { "en": "Yeast fermentation honey", "ja": "イースト発酵ハニー" }, "roast": { "en": "Medium roast", "ja": "中煎り" },
+      "notes": { "en": ["oolong", "white peach", "toasted nuts"], "ja": ["烏龍茶", "白桃", "ナッツ"] },
+      "text": { "en": "A floral, fermented aroma and soft sweetness. Oolong and white peach, then toasted nuts and a clean finish.", "ja": "発酵由来の華やかな香りとやわらかな甘み。烏龍茶や白桃を思わせる風味に、ナッツのような香ばしさが重なります。" } },
+    { "id": "mexico-santa-teresa", "origin": { "en": "Mexico", "ja": "メキシコ" }, "farm": "Finca Santa Teresa", "process": { "en": "Natural", "ja": "ナチュラル" }, "roast": { "en": "Dark roast", "ja": "深煎り" },
+      "notes": { "en": ["sweet aroma", "dark chocolate"], "ja": ["甘い香り", "ダークチョコレート"] },
+      "text": { "en": "A sweet aroma and a dark chocolate finish.", "ja": "甘い香りとダークチョコレートの余韻。" } },
+    { "id": "png-colbran", "origin": { "en": "Papua New Guinea", "ja": "パプアニューギニア" }, "farm": "Colbran A, Arusha", "process": { "en": "Washed", "ja": "ウォッシュド" }, "roast": null,
+      "notes": { "en": ["cocoa", "grapefruit", "dry"], "ja": ["ココア", "グレープフルーツ", "ドライ"] },
+      "text": { "en": "Cocoa with the sweetness held back, a touch of grapefruit, and a dry finish.", "ja": "甘みを抑えたココア、グレープフルーツのような雰囲気もありドライ。" } }
+  ],
+  "credit": { "en": "Made with ☕ for the;kokubo", "ja": "Made with ☕ for the;kokubo" }
+}

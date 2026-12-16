@@ -1,0 +1,7 @@
+.DS_Store
+node_modules/
+# Original café photos: may show private details, never publish them raw
+art/refs/
+# Render frames, .blend files, caches
+art/work/
+*.blend1

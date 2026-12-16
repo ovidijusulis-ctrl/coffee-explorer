@@ -1,11 +1,12 @@
 {
   "name": "coffee-explorer",
-  "version": "1.0.0",
-  "description": "Interactive coffee drink explorer - learn how coffee drinks are made",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A phone-first guide to how specialty coffee drinks are made, for the;kokubo",
   "scripts": {
-    "start": "npx serve -s . -l $PORT"
+    "start": "npx serve -l ${PORT:-4173} .",
+    "test": "node --test tests/*.test.js"
   },
-  "keywords": ["coffee", "education", "interactive"],
-  "author": "Masato Cafe",
   "license": "MIT"
 }
