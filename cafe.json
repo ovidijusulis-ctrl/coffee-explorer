@@ -25,7 +25,7 @@
   "links": {
     "instagram": "https://www.instagram.com/the_kokubo/",
     "maps": "https://maps.app.goo.gl/HT3Eekse4XFGaQmx7",
-    "website": null
+    "website": "https://thekokubocoffee.com/"
   },
   "review": {
     "googlePlaceId": "ChIJd6TGLaL5G2ARoLXPO3LzKNQ",
@@ -1277,8 +1277,8 @@
     }
   ],
   "credit": {
-    "en": "Made with ☕ for the;kokubo",
-    "ja": "the;kokubo のために ☕ を込めて"
+    "en": "Roasted in-house at the;kokubo",
+    "ja": "甲府・国母で自家焙煎しています"
   },
   "store": {
     "headline": {
@@ -1321,7 +1321,7 @@
         "ja": "ミルク系ドリンクはオーツミルクへの変更も可能です。"
       },
       {
-        "en": "Not sure what to pick? Tell the barista whether you prefer fruity, tea-like, or chocolatey, or show a bean card from Taste & Beans.",
+        "en": "Not sure what to pick? Tell the barista whether you prefer fruity, tea-like, or chocolatey, or show a drink card on your screen.",
         "ja": "迷ったら「フルーティー」「すっきり」「濃いめ」など、お好みの雰囲気をバリスタに伝えてみてください。"
       }
     ],
@@ -1375,6 +1375,10 @@
     "hours": {
       "en": "Last order: Weekdays 17:30 · Sat, Sun & Holidays 18:30 (check Instagram for current hours)",
       "ja": "ラストオーダー：平日 17:30 ・ 土日祝 18:30（最新営業時間はInstagramをご確認ください）"
+    },
+    "hoursShort": {
+      "en": "Last orders · Weekdays 17:30 · Sat/Sun 18:30",
+      "ja": "L.O. 平日 17:30 ・ 土日祝 18:30"
     }
   },
   "sides": {

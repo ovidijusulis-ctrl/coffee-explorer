@@ -147,6 +147,13 @@ export function cafeFile(search) {
   return name && /^[a-z0-9-]{1,40}$/.test(name) ? `cafes/${name}.json` : 'cafe.json';
 }
 
+/** Build a clean share URL that keeps ?cafe= (if any) and hash, but drops ?side and ?review. */
+export function shareUrl({ origin, pathname, search = '', hash = '' }) {
+  const cafeParam = new URLSearchParams(search).get('cafe');
+  const qs = cafeParam && /^[a-z0-9-]{1,40}$/.test(cafeParam) ? `?cafe=${cafeParam}` : '';
+  return `${origin}${pathname}${qs}${hash}`;
+}
+
 /** Resolve a URL hash into a valid destination + normalized canonical hash. */
 export function resolveHash(cafe, raw) {
   const clean = (raw ?? '').replace(/^#/, '');
@@ -155,9 +162,9 @@ export function resolveHash(cafe, raw) {
   if (clean === 'cafe') return { view: 'cafe', valid: true, canonical: '#cafe' };
   if (clean === 'taste' || clean.startsWith('taste/')) {
     const sub = clean.split('/')[1];
-    if (!sub) return { view: 'taste', tasteTab: 'beans', valid: true, canonical: '#taste/beans' };
-    if (['beans', 'lab', 'brewing'].includes(sub)) return { view: 'taste', tasteTab: sub, valid: true, canonical: `#taste/${sub}` };
-    return { view: 'taste', tasteTab: 'beans', valid: false, canonical: '#taste/beans' };
+    if (!sub) return { view: 'taste', tasteTab: 'beans', side: 'expert', valid: true, canonical: '#taste/beans' };
+    if (['beans', 'lab', 'brewing'].includes(sub)) return { view: 'taste', tasteTab: sub, side: 'expert', valid: true, canonical: `#taste/${sub}` };
+    return { view: 'taste', tasteTab: 'beans', side: 'expert', valid: false, canonical: '#taste/beans' };
   }
   const found = byId(cafe, clean);
   if (found) {
@@ -165,7 +172,7 @@ export function resolveHash(cafe, raw) {
       view: 'drinks',
       drink: found.id,
       scope: found.served ? 'menu' : 'guide',
-      side: drinkSide(found) === 'expert' ? 'expert' : null,
+      side: null,
       valid: true,
       canonical: `#${found.id}`,
     };

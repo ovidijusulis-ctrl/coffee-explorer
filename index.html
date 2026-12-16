@@ -21,6 +21,7 @@
   <link rel="modulepreload" href="js/logic.js">
   <link rel="modulepreload" href="js/stage.js">
   <link rel="modulepreload" href="js/strings.js">
+  <link rel="modulepreload" href="js/drawn.js">
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -28,7 +29,10 @@
 
     <!-- Secondary header shown on Taste & Beans and Café views -->
     <header class="page-bar" id="pageBar">
-      <p class="brand"><span class="logo" id="logoSub"></span> <span class="brand-sub" id="appTitleSub"></span></p>
+      <div class="page-bar-left">
+        <button class="back-drinks" id="backDrinksBtn" type="button" hidden></button>
+        <p class="brand" id="brandSub"><span class="logo" id="logoSub"></span> <span class="brand-sub" id="appTitleSub"></span></p>
+      </div>
       <div class="top-controls">
         <div class="side-switch side-switch-dark" id="sideSwitchSub" role="group"></div>
         <button class="lang lang-dark" id="langBtnSub" type="button"></button>
@@ -64,39 +68,50 @@
 
       <div class="stage-actions">
         <button class="watch" id="watchBtn" type="button" hidden></button>
-        <button class="view" id="viewBtn" type="button"></button>
-        <button class="tilt" id="tiltBtn" type="button" hidden></button>
+        <button class="layers-btn" id="viewBtn" type="button" aria-pressed="false"></button>
+        <button class="tilt" id="tiltBtn" type="button" aria-pressed="false" hidden></button>
       </div>
     </section>
 
-    <div class="panel">
-      <!-- Desktop top navigation -->
-      <nav class="desk-nav" id="deskNav" aria-label="Main"></nav>
-
-      <!-- Gentle auto-switch / link notice -->
-      <p class="side-notice" id="sideNotice" role="status" hidden></p>
+    <div class="panel" id="panel">
+      <!-- Desktop navigation (Expert mode only) -->
+      <nav class="desk-nav" id="deskNav" aria-label="Main" hidden></nav>
 
       <!-- VIEW 1: DRINKS -->
       <div class="view-pane" id="viewDrinks">
-        <div class="scope-bar" id="scopeBar" role="tablist" hidden></div>
-        <div class="doors" id="doors" role="tablist" hidden></div>
+        <!-- Expert-only: On the menu / Coffee guide scope switch -->
+        <div class="scope-bar" id="scopeBar" role="group" hidden></div>
+        <nav class="doors" id="doors" aria-label="Drink style" hidden></nav>
         <p class="guide-legend" id="guideLegend" hidden></p>
-        <div class="tiles" id="tiles" role="tabpanel"></div>
 
-        <!-- Simple base: taste + visual inside + sliders -->
-        <section class="about">
-          <div class="status-row">
-            <p class="served" id="served"></p>
-            <p class="serving-inline" id="servingInline" hidden></p>
+        <!-- Simple-only restrained menu heading + counter -->
+        <div class="menu-head" id="menuHead">
+          <h2 class="menu-title" id="menuTitle"></h2>
+          <span class="menu-count" id="menuCount"></span>
+        </div>
+
+        <div class="tiles" id="tiles" role="group"></div>
+
+        <!-- Drink description, availability exceptions & Show to barista -->
+        <header class="drink-card">
+          <div class="drink-meta" id="drinkMeta">
+            <span class="served" id="served"></span>
+            <div class="serving-tags" id="servingTags"></div>
           </div>
           <p class="line" id="line"></p>
-          <div class="profile" id="profile"></div>
+          <div class="drink-card-actions">
+            <button class="order-card-btn" id="drinkBaristaBtn" type="button"></button>
+          </div>
+        </header>
+
+        <!-- Unified editorial tasting section: What's inside bar + 3 taste meters -->
+        <section class="tasting-block" id="tastingBlock">
           <div class="visual-inside" id="visualInside"></div>
+          <div class="profile" id="profile"></div>
         </section>
 
-        <section class="compare-wrap" id="compareWrap">
-          <section class="controls" id="controls"></section>
-        </section>
+        <!-- Primary interactive controls: milk slider, single/double, add-ins -->
+        <section class="controls" id="controls"></section>
 
         <!-- Expert side: cleanly structured deep dive -->
         <div class="expert-drawer" id="expertDrawer" aria-hidden="true">
@@ -124,7 +139,7 @@
           <h2 class="editorial-title" id="tasteHead"></h2>
           <p class="editorial-sub" id="tasteSub"></p>
         </header>
-        <div class="subtabs" id="tasteTabs" role="tablist"></div>
+        <div class="subtabs" id="tasteTabs" role="group"></div>
         <section class="taste-pane" id="paneBeans"></section>
         <section class="taste-pane" id="paneLab" hidden></section>
         <section class="taste-pane" id="paneBrewing" hidden></section>
@@ -135,7 +150,7 @@
         <section class="cafe-guide" id="cafeGuide"></section>
       </div>
 
-      <!-- Gentle inline Google review card (shown after 3+ taps and 30s, never interrupts video) -->
+      <!-- Gentle inline Google review card (Drinks view only, after 3+ taps and 30s) -->
       <aside class="review-card" id="reviewCard" hidden>
         <div class="review-copy">
           <strong id="reviewTitle"></strong>
@@ -147,17 +162,18 @@
         </div>
       </aside>
 
+      <!-- Compact icon-first Café strip (Drinks view) / subtle credit (other views) -->
       <footer class="footer" id="footer">
-        <p class="story" id="story"></p>
+        <section class="cafe-strip" id="cafeStrip" hidden></section>
         <p class="credit" id="credit"></p>
       </footer>
     </div>
   </main>
 
-  <!-- Mobile bottom navigation -->
-  <nav class="bottom-nav" id="bottomNav" aria-label="Main"></nav>
+  <!-- Mobile bottom navigation (Expert mode only) -->
+  <nav class="bottom-nav" id="bottomNav" aria-label="Main" hidden></nav>
 
-  <!-- Full-size bilingual card to show the barista at the counter -->
+  <!-- Full-size bilingual card to show the barista at the counter (drinks & beans) -->
   <dialog class="sheet barista-sheet" id="baristaSheet" aria-labelledby="baristaOrigin">
     <p class="barista-prompt" id="baristaPrompt"></p>
     <h2 class="barista-origin" id="baristaOrigin"></h2>

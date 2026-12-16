@@ -127,11 +127,17 @@ test('only safe café names are loaded', () => {
   for (const bad of ['../secret', 'https://x.y/z', 'a/b', 'A', '']) assert.equal(L.cafeFile(`?cafe=${encodeURIComponent(bad)}`), 'cafe.json');
 });
 
-test('deep links resolve served, expert, taste, and invalid hashes cleanly', () => {
+test('deep links resolve served, guide, taste, and invalid hashes cleanly', () => {
   assert.deepEqual(L.resolveHash(cafe, '#latte'), { view: 'drinks', drink: 'latte', scope: 'menu', side: null, valid: true, canonical: '#latte' });
-  assert.deepEqual(L.resolveHash(cafe, '#doppio'), { view: 'drinks', drink: 'doppio', scope: 'guide', side: 'expert', valid: true, canonical: '#doppio' });
+  assert.deepEqual(L.resolveHash(cafe, '#doppio'), { view: 'drinks', drink: 'doppio', scope: 'guide', side: null, valid: true, canonical: '#doppio' });
   assert.deepEqual(L.resolveHash(cafe, '#nonsense-drink'), { view: 'drinks', drink: 'latte', scope: 'menu', valid: false, canonical: '#latte' });
-  assert.deepEqual(L.resolveHash(cafe, '#taste/lab'), { view: 'taste', tasteTab: 'lab', valid: true, canonical: '#taste/lab' });
-  assert.deepEqual(L.resolveHash(cafe, '#taste/nonsense'), { view: 'taste', tasteTab: 'beans', valid: false, canonical: '#taste/beans' });
+  assert.deepEqual(L.resolveHash(cafe, '#taste/lab'), { view: 'taste', tasteTab: 'lab', side: 'expert', valid: true, canonical: '#taste/lab' });
+  assert.deepEqual(L.resolveHash(cafe, '#taste/nonsense'), { view: 'taste', tasteTab: 'beans', side: 'expert', valid: false, canonical: '#taste/beans' });
   assert.deepEqual(L.resolveHash(cafe, '#cafe'), { view: 'cafe', valid: true, canonical: '#cafe' });
+});
+
+test('shareUrl strips internal params like ?side and ?review while keeping ?cafe and hash', () => {
+  assert.equal(L.shareUrl({ origin: 'https://a.test', pathname: '/coffee/', search: '?side=expert&review=1', hash: '#latte' }), 'https://a.test/coffee/#latte');
+  assert.equal(L.shareUrl({ origin: 'https://a.test', pathname: '/coffee/', search: '?cafe=example&review=1', hash: '#cafe' }), 'https://a.test/coffee/?cafe=example#cafe');
+  assert.equal(L.shareUrl({ origin: 'https://a.test', pathname: '/', search: '?cafe=../bad', hash: '#mocha' }), 'https://a.test/#mocha');
 });

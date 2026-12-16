@@ -6,7 +6,13 @@ const SWIPE = 0.5;   // share of the stage width a finger crosses to go from str
 const STAND = 0.85;  // where the cup stands, as a share of the stage height
 const FRAME = 1080;  // px of artwork in one stage width. Wider layers are extra room to look around in
 const EDGE = 0.43;   // the far edge of the counter
+const ORBIT_CACHE_LIMIT = 2; // cap decoded orbit frames in RAM (~80 MB max vs 450 MB unbounded)
+const AMBIENT_IDLE_MS = 20000;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const slowNetwork = () => {
+  const { saveData, effectiveType } = navigator.connection ?? {};
+  return !!saveData || /2g/.test(effectiveType ?? '');
+};
 
 /** The counter: parallax background, the drink, and the clips of it being made. */
 export class Stage {
@@ -29,10 +35,28 @@ export class Stage {
     this.now = { x: 0, y: 0 };
     this.motionOn = false; // initialized cleanly by setMotionPref() so reload respects OFF
     this.suspended = false;
+    this.inView = true;
     this.tilt = 'off'; // 'off' | 'on' | 'denied'
-    this.tiltAsked = false;
     this.firstOrbit = true;
     this.orbitCache = new Map();
+    this.failedOrbits = new Set();
+    this.rootW = root.clientWidth || 390;
+    this.sceneW = this.scene.clientWidth || 390;
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => {
+        this.rootW = this.root.clientWidth || this.rootW;
+        this.sceneW = this.scene.clientWidth || this.sceneW;
+      });
+      ro.observe(this.root);
+      ro.observe(this.scene);
+    }
+    if (typeof IntersectionObserver !== 'undefined') {
+      new IntersectionObserver(([entry]) => {
+        this.inView = entry.isIntersecting;
+        if (!this.inView) this.#stopAmbient();
+        else if (this.motionOn && !this.suspended && !this.playing) this.#startAmbient();
+      }, { threshold: 0.05 }).observe(this.root);
+    }
     this.#motion();
   }
 
@@ -88,7 +112,7 @@ export class Stage {
           poster: c.poster?.replace(/(single|double)\.webp$/, `${want}.webp`),
           caption: want === 'double'
             ? { en: 'Pull a double shot', ja: 'ダブルショットを抽出' }
-            : { en: 'Pull the shot', ja: 'エスプレッソを抽出' },
+            : { en: 'Pull a single shot', ja: 'シングルショットを抽出' },
         };
       }
       if (/\/cup-(single|double)\.mp4$/.test(c.src)) {
@@ -98,7 +122,7 @@ export class Stage {
           poster: c.poster?.replace(/cup-(single|double)\.webp$/, `cup-${want}.webp`),
           caption: want === 'double'
             ? { en: 'Pull a double shot', ja: 'ダブルショットを抽出' }
-            : { en: 'Pull the shot', ja: 'エスプレッソを抽出' },
+            : { en: 'Pull a single shot', ja: 'シングルショットを抽出' },
         };
       }
       return c;
@@ -120,12 +144,11 @@ export class Stage {
       this.vessel?.classList.remove('is-on');
       next.classList.add('is-on');
       this.vessel = next;
-      this.#turnable();
+      this.#turnable(false);
       this.#label();
       // Gently warm the alternate glass view on normal connections so "See the layers" feels instant.
       const alt = this.view === 'cup' ? this.drink?.media?.glass : this.drink?.media?.still;
-      const { saveData, effectiveType } = navigator.connection ?? {};
-      if (alt && !saveData && !/2g/.test(effectiveType ?? '')) {
+      if (alt && !slowNetwork()) {
         this._prefetched ??= new Set();
         if (!this._prefetched.has(alt)) {
           this._prefetched.add(alt);
@@ -208,7 +231,8 @@ export class Stage {
         const nextVideo = this.videos[(i + 1) % 2];
         if (nextVideo !== video) this.#load(nextVideo, clips[i + 1]);
       }
-      await this.#finished(video, mine);
+      const endedCleanly = await this.#finished(video, mine);
+      if (!endedCleanly) { complete = false; break; }
     }
     if (!mine()) return;
     this.watched = complete;
@@ -231,9 +255,15 @@ export class Stage {
 
   #finished(video, mine) {
     return new Promise((done) => {
+      const bar = this.root.querySelector('.step-bars .is-now');
       const tick = () => {
-        if (!mine() || video.ended || video.error) return done();
-        this.root.style.setProperty('--progress', video.duration ? video.currentTime / video.duration : 0);
+        if (!mine()) return done(false);
+        if (video.error) return done(false);
+        if (video.ended) {
+          if (bar) bar.style.setProperty('--progress', 1);
+          return done(true);
+        }
+        if (bar) bar.style.setProperty('--progress', video.duration ? video.currentTime / video.duration : 0);
         requestAnimationFrame(tick);
       };
       tick();
@@ -247,7 +277,6 @@ export class Stage {
     this.step = -1;
     delete this.root.dataset.playing;
     delete this.root.dataset.waiting;
-    this.root.style.setProperty('--progress', 0);
     for (const v of this.videos) { v.pause(); v.classList.remove('is-on'); }
     if (was) {
       const want = this.view === 'glass' ? this.drink.media?.glass : this.drink.media?.still;
@@ -258,18 +287,9 @@ export class Stage {
     }
   }
 
-  /** Fetch the first clip once the page settles, unless the visitor is saving data. */
-  warm() {
-    clearTimeout(this.warmTimer);
-    if (!this.canWatch || this.playing) return;
-    this.warmTimer = setTimeout(() => this.warmNow(), 1500);
-  }
-
-  /** Immediately warm the first clip (e.g. when a finger nears Watch it made). */
+  /** Warm the first clip on intent (when pointer/touch approaches See it made). */
   warmNow() {
-    clearTimeout(this.warmTimer);
-    const { saveData, effectiveType } = navigator.connection ?? {};
-    if (saveData || /2g/.test(effectiveType ?? '') || !this.canWatch || this.playing) return;
+    if (slowNetwork() || !this.canWatch || this.playing) return;
     this.#load(this.videos[0], this.clips[0]);
   }
 
@@ -287,14 +307,14 @@ export class Stage {
     this.onChange();
   }
 
-  /** Pause ambient/tilt animation while hidden (e.g. on Taste & Beans or Café tabs). */
+  /** Pause ambient/tilt animation while hidden (e.g. on Taste & Beans or Café views). */
   setSuspended(hidden) {
     this.suspended = hidden;
     if (hidden) this.#stopAmbient();
     else if (this.motionOn && !this.playing) this.#startAmbient();
   }
 
-  // Looking around: move/tilt the phone, swipe the scene, or move the mouse. Scrolling adds a little height.
+  // Looking around: move/tilt the phone, swipe the scene, or hover the stage. Scrolling adds a little height.
   #motion() {
     const clamp = (n) => Math.max(-1, Math.min(1, n));
     let drag = null, lastTap = 0;
@@ -305,24 +325,31 @@ export class Stage {
       lastTap = now;
       drag = { id: e.pointerId, from: e.clientX, x: this.now.x, last: e.clientX, speed: 0 };
       this.touched = true;
+      this.#turnable(true); // user grabbed the cup — load full 17-frame orbit
     });
-    // On iOS, tapping the stage itself gracefully activates live tilt once if motion is on.
-    this.root.addEventListener('click', (e) => {
-      if (e.target.closest('button, a') || this.playing || !this.motionOn) return;
-      if (this.needsTiltPermission && !this.tiltAsked && this.tilt !== 'on' && isSecureContext) this.#requestTilt();
-    });
+    // Desktop mouse parallax scoped strictly to the stage so hovering the right reading panel stays calm.
+    this.root.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse' && !drag && this.motionOn && !this.suspended && !this.playing) {
+        this.touched = true;
+        this.#turnable(true);
+        const r = this.root.getBoundingClientRect();
+        this.#aim(clamp(((e.clientX - r.left) / (r.width || 1)) * 2 - 1), this.target.y);
+      }
+    }, { passive: true });
+    this.root.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'mouse' && !drag && this.motionOn && !this.playing) this.#aim(0, this.target.y, 0.06);
+    }, { passive: true });
     addEventListener('pointermove', (e) => {
       if (drag?.id === e.pointerId) {
         drag.speed = drag.speed * 0.6 + (e.clientX - drag.last) * 0.4;
         drag.last = e.clientX;
-        this.#aim(clamp(drag.x + (e.clientX - drag.from) / (this.root.clientWidth * SWIPE)), this.target.y, 0.25);
+        this.#aim(clamp(drag.x + (e.clientX - drag.from) / (this.rootW * SWIPE)), this.target.y, 0.25);
       }
-      else if (e.pointerType === 'mouse' && !drag && this.motionOn && !this.suspended) { this.touched = true; this.#aim((e.clientX / innerWidth) * 2 - 1, this.target.y); }
     }, { passive: true });
     // Let go and the view glides on a little, then stays where you left it.
     const drop = (e) => {
       if (drag?.id !== e.pointerId) return;
-      this.#aim(clamp(this.target.x + (drag.speed * 5) / (this.root.clientWidth * SWIPE)), this.target.y, 0.07);
+      this.#aim(clamp(this.target.x + (drag.speed * 5) / (this.rootW * SWIPE)), this.target.y, 0.07);
       drag = null;
     };
     addEventListener('pointerup', drop);
@@ -335,7 +362,7 @@ export class Stage {
     if (still.matches) return; // only move when the visitor moves it
 
     addEventListener('scroll', () => {
-      if (this.motionOn && this.tilt !== 'on' && !this.suspended) this.#aim(this.target.x, Math.min(1, scrollY / 400));
+      if (this.motionOn && this.tilt !== 'on' && !this.suspended && this.inView) this.#aim(this.target.x, Math.min(1, scrollY / 400));
     }, { passive: true });
   }
 
@@ -348,7 +375,6 @@ export class Stage {
   }
 
   async #requestTilt() {
-    this.tiltAsked = true;
     try {
       const res = await DeviceOrientationEvent.requestPermission();
       if (res === 'granted') {
@@ -377,6 +403,7 @@ export class Stage {
       return 'off';
     }
     this.motionOn = true;
+    this.touched = false;
     if (this.canTilt && isSecureContext) {
       if (this.needsTiltPermission) {
         const res = await this.#requestTilt();
@@ -391,13 +418,18 @@ export class Stage {
   }
 
   #startAmbient() {
-    if (still.matches || !this.motionOn || this.suspended || this.ambientFrame || this.tilt === 'on') return;
+    if (still.matches || !this.motionOn || this.suspended || !this.inView || this.ambientFrame || this.tilt === 'on' || this.touched) return;
     const t0 = performance.now();
+    let lastTick = 0;
     const step = (now) => {
       this.ambientFrame = null;
-      if (!this.motionOn || this.suspended || this.playing || this.tilt === 'on' || this.touched || document.hidden) return;
-      const phase = ((now - t0) / 1000) * 0.52;
-      this.#aim(Math.sin(phase) * 0.24, this.target.y, 0.04);
+      if (!this.motionOn || this.suspended || !this.inView || this.playing || this.tilt === 'on' || this.touched || document.hidden) return;
+      if (now - t0 > AMBIENT_IDLE_MS) { this.#aim(0, this.target.y, 0.05); return; } // gently rest to save battery
+      if (now - lastTick >= 32) { // ~30fps sway is indistinguishable and halves GPU work
+        lastTick = now;
+        const phase = ((now - t0) / 1000) * 0.52;
+        this.#aim(Math.sin(phase) * 0.24, this.target.y, 0.04);
+      }
       this.ambientFrame = requestAnimationFrame(step);
     };
     this.ambientFrame = requestAnimationFrame(step);
@@ -413,9 +445,10 @@ export class Stage {
     let baseX = null, baseY = null;
     if (!passive) { this.tilt = 'on'; this.#stopAmbient(); this.onChange(); }
     this._onTilt = ({ gamma, beta }) => {
-      if (!this.motionOn || this.suspended || gamma == null || beta == null || this._dragging?.() || this.playing) return;
+      if (!this.motionOn || this.suspended || !this.inView || gamma == null || beta == null || this._dragging?.() || this.playing) return;
       if (this.tilt !== 'on') { this.tilt = 'on'; this.#stopAmbient(); this.onChange(); }
       this.touched = true;
+      this.#turnable(true);
       // Match portrait or landscape so tilting the phone left/right always moves horizontally.
       const angle = ((screen.orientation?.angle ?? window.orientation ?? 0) + 360) % 360;
       const side = angle === 90 ? beta : angle === 270 ? -beta : gamma;
@@ -434,11 +467,6 @@ export class Stage {
     if (this._onTilt) { removeEventListener('deviceorientation', this._onTilt); this._onTilt = null; }
     this.tilt = 'off';
     this.onChange();
-  }
-
-  /** Gentle living motion replaces the one-shot glance; kept as a safe no-op hook. */
-  async glance() {
-    if (this.motionOn && !this.suspended) this.#startAmbient();
   }
 
   #aim(x, y, pace = 0.08) {
@@ -468,7 +496,7 @@ export class Stage {
 
   #look() {
     const { x, y } = this.now, layers = [...this.layersEl.children];
-    const outside = (this.root.clientWidth / this.scene.clientWidth - 1) / 2; // stage beyond the scene, each side
+    const outside = (this.rootW / (this.sceneW || 1) - 1) / 2; // stage beyond the scene, each side
     const wide = (el) => Number(el?.dataset.wide ?? 1.2);
     const spare = (el) => (wide(el) - 1) / 2 - outside;
     // Look as far as the artwork allows: a wider photo of the room means a bigger move.
@@ -491,33 +519,72 @@ export class Stage {
     this.#turn(x);
   }
 
-  // The cup itself turns: a short run of renders from left to right, fetched once the still is up.
-  async #turnable() {
-    const { orbit } = this.drink.media ?? {}, vessel = this.vessel;
-    if (!orbit || this.view !== 'cup' || this.drawn || vessel.querySelector('canvas') || navigator.connection?.saveData) return;
+  // Two-stage LRU orbit loader: fetch the 4 center ambient frames first (~150 KB), outer 12 frames on first drag/tilt.
+  async #turnable(full = false) {
+    const { orbit } = this.drink?.media ?? {}, vessel = this.vessel;
+    if (!orbit || this.view !== 'cup' || this.drawn || !vessel || slowNetwork() || this.failedOrbits.has(orbit.src)) return;
     const key = orbit.src, middle = (orbit.frames - 1) / 2;
-    let frames = this.orbitCache.get(key);
-    if (!frames) {
-      const delay = this.firstOrbit ? 180 : 120;
-      this.firstOrbit = false;
-      await wait(delay); // let the hero paint first and avoid fetching mid-flick
-      if (vessel !== this.vessel) return;
-      frames = await Promise.all(Array.from({ length: orbit.frames }, async (_, i) => {
-        if (i === middle) return null; // straight-on frame uses the full-size cup still
-        const img = Object.assign(new Image(), { src: orbit.src.replace('##', String(i).padStart(2, '0')), decoding: 'async' });
-        await img.decode();
-        return img;
-      })).catch(() => null);
-      if (!frames) return;
-      this.orbitCache.set(key, frames);
+    let entry = this.orbitCache.get(key);
+    if (!entry) {
+      entry = { frames: new Array(orbit.frames).fill(null), loadedCenter: false, loadedFull: false, loading: new Set() };
+      this.orbitCache.set(key, entry);
+      while (this.orbitCache.size > ORBIT_CACHE_LIMIT) {
+        const oldest = this.orbitCache.keys().next().value;
+        this.orbitCache.delete(oldest);
+      }
+    } else {
+      // Refresh LRU order
+      this.orbitCache.delete(key);
+      this.orbitCache.set(key, entry);
     }
+
+    const wantIndices = full
+      ? Array.from({ length: orbit.frames }, (_, i) => i).filter((i) => i !== middle)
+      : [middle - 2, middle - 1, middle + 1, middle + 2].filter((i) => i >= 0 && i < orbit.frames);
+
+    const missing = wantIndices.filter((i) => !entry.frames[i] && !entry.loading.has(i));
+    if (missing.length) {
+      if (!full && !entry.loadedCenter) {
+        const delay = this.firstOrbit ? 180 : 120;
+        this.firstOrbit = false;
+        await wait(delay);
+        if (vessel !== this.vessel) return;
+      }
+      for (const i of missing) entry.loading.add(i);
+      const results = await Promise.all(missing.map(async (i) => {
+        try {
+          const img = Object.assign(new Image(), { src: orbit.src.replace('##', String(i).padStart(2, '0')), decoding: 'async' });
+          await img.decode();
+          return [i, img];
+        } catch {
+          return [i, null];
+        }
+      }));
+      let okCount = 0;
+      for (const [i, img] of results) {
+        entry.loading.delete(i);
+        if (img) { entry.frames[i] = img; okCount++; }
+      }
+      if (!okCount && !entry.frames.some(Boolean)) {
+        this.failedOrbits.add(key);
+        this.orbitCache.delete(key);
+        return;
+      }
+      if (!full) entry.loadedCenter = true;
+      else entry.loadedFull = true;
+    }
+
     if (vessel !== this.vessel) return;
-    const still = vessel.querySelector('img');
-    if (!still?.isConnected) return;
-    const sample = frames.find(Boolean);
-    const canvas = Object.assign(document.createElement('canvas'), { width: sample.naturalWidth, height: sample.naturalHeight, hidden: true });
-    vessel.append(canvas);
-    this.orbit = { vessel, still, canvas, frames, at: -1 };
+    const stillImg = vessel.querySelector('img');
+    if (!stillImg?.isConnected) return;
+    let canvas = vessel.querySelector('canvas');
+    if (!canvas) {
+      const sample = entry.frames.find(Boolean);
+      if (!sample) return;
+      canvas = Object.assign(document.createElement('canvas'), { width: sample.naturalWidth, height: sample.naturalHeight, hidden: true });
+      vessel.append(canvas);
+    }
+    this.orbit = { vessel, still: stillImg, canvas, frames: entry.frames, at: -1 };
     this.#turn(this.now.x);
   }
 
@@ -527,12 +594,16 @@ export class Stage {
     const middle = (o.frames.length - 1) / 2, at = Math.round(middle + x * middle);
     if (at === o.at) return;
     o.at = at;
-    if (at !== middle && o.frames[at]) {
+    const frame = at !== middle ? o.frames[at] : null;
+    if (frame) {
       const ctx = o.canvas.getContext('2d');
       ctx.clearRect(0, 0, o.canvas.width, o.canvas.height);
-      ctx.drawImage(o.frames[at], 0, 0);
+      ctx.drawImage(frame, 0, 0);
+      o.canvas.hidden = false;
+      o.still.style.visibility = 'hidden';
+    } else {
+      o.canvas.hidden = true; // straight on (or outer frame still loading), show the full-size still
+      o.still.style.visibility = '';
     }
-    o.canvas.hidden = at === middle; // straight on, show the full-size still
-    o.still.style.visibility = at === middle ? '' : 'hidden';
   }
 }
