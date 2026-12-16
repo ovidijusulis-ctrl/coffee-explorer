@@ -26,7 +26,10 @@ export class Stage {
     this.run = 0;
     this.target = { x: 0, y: 0 };
     this.now = { x: 0, y: 0 };
+    this.motionOn = !still.matches;
+    this.suspended = false;
     this.tilt = 'off'; // 'off' | 'on' | 'denied'
+    this.tiltAsked = false;
     this.firstOrbit = true;
     this.orbitCache = new Map();
     this.#motion();
@@ -120,27 +123,48 @@ export class Stage {
     const { clips } = this;
     this.playing = true;
     this.root.dataset.playing = '';
+    this.#stopAmbient();
     this.now = this.target = { x: 0, y: 0 };
     this.#look();
+
+    // iOS Safari only grants playback permission to <video> elements touched inside the tap gesture.
+    // Pre-assign both players synchronously and prime the second player if there are multiple clips.
+    this.#load(this.videos[0], clips[0]);
+    if (clips[1]) {
+      this.#load(this.videos[1], clips[1]);
+      this.videos[1].play().then(() => {
+        if (this.step < 1) { this.videos[1].pause(); this.videos[1].currentTime = 0; }
+      }, () => {});
+    }
+
     let shown = null;
     let complete = true;
 
     for (let i = 0; i < clips.length && mine(); i++) {
       this.step = i;
       this.onChange();
-      const video = this.videos[i % 2];
+      let video = this.videos[i % 2];
       this.#load(video, clips[i]);
       const slow = setTimeout(() => mine() && (this.root.dataset.waiting = ''), 250);
-      const ok = await video.play().then(() => true, () => false);
+      let ok = await video.play().then(() => true, () => false);
+      // Fallback: if iOS blocked the secondary video element, reuse the already-unlocked primary element.
+      if (!ok && mine() && video !== this.videos[0]) {
+        video = this.videos[0];
+        this.#load(video, clips[i]);
+        ok = await video.play().then(() => true, () => false);
+      }
       clearTimeout(slow);
       if (!mine()) return;
       delete this.root.dataset.waiting;
       if (!ok) { complete = false; break; } // Blocked or failed to load: the still is already there.
       if (i === 0) await wait(still.matches ? 0 : 120);
       video.classList.add('is-on');
-      shown?.classList.remove('is-on');
+      if (shown && shown !== video) shown.classList.remove('is-on');
       shown = video;
-      if (clips[i + 1]) this.#load(this.videos[(i + 1) % 2], clips[i + 1]);
+      if (clips[i + 1]) {
+        const nextVideo = this.videos[(i + 1) % 2];
+        if (nextVideo !== video) this.#load(nextVideo, clips[i + 1]);
+      }
       await this.#finished(video, mine);
     }
     if (!mine()) return;
@@ -151,11 +175,15 @@ export class Stage {
   }
 
   #load(video, clip) {
-    if (video.dataset.src === clip.src) { video.currentTime = 0; return; }
+    if (video.dataset.src === clip.src) {
+      if (video.readyState >= 1) { try { video.currentTime = 0; } catch {} }
+      return;
+    }
     video.dataset.src = clip.src;
     video.preload = 'auto';
     if (clip.poster) video.poster = clip.poster;
     video.src = clip.src;
+    video.load();
   }
 
   #finished(video, mine) {
@@ -202,6 +230,27 @@ export class Stage {
     this.#load(this.videos[0], this.clips[0]);
   }
 
+  /** Apply saved motion preference (defaults to ON unless user turned it off or reduced motion is set). */
+  setMotionPref(enabled) {
+    this.motionOn = !still.matches && enabled !== false;
+    if (!this.motionOn) {
+      this.#stopTilt();
+      this.#stopAmbient();
+      this.#aim(0, 0, 0.12);
+    } else {
+      if (this.canTilt && !this.needsTiltPermission && isSecureContext) this.#listenTilt(true);
+      this.#startAmbient();
+    }
+    this.onChange();
+  }
+
+  /** Pause ambient/tilt animation while hidden (e.g. on Taste & Beans or Café tabs). */
+  setSuspended(hidden) {
+    this.suspended = hidden;
+    if (hidden) this.#stopAmbient();
+    else if (this.motionOn && !this.playing) this.#startAmbient();
+  }
+
   // Looking around: move/tilt the phone, swipe the scene, or move the mouse. Scrolling adds a little height.
   #motion() {
     const clamp = (n) => Math.max(-1, Math.min(1, n));
@@ -214,13 +263,18 @@ export class Stage {
       drag = { id: e.pointerId, from: e.clientX, x: this.now.x, last: e.clientX, speed: 0 };
       this.touched = true;
     });
+    // On iOS, tapping the stage itself gracefully activates live tilt once if motion is on.
+    this.root.addEventListener('click', (e) => {
+      if (e.target.closest('button, a') || this.playing || !this.motionOn) return;
+      if (this.needsTiltPermission && !this.tiltAsked && this.tilt !== 'on' && isSecureContext) this.#requestTilt();
+    });
     addEventListener('pointermove', (e) => {
       if (drag?.id === e.pointerId) {
         drag.speed = drag.speed * 0.6 + (e.clientX - drag.last) * 0.4;
         drag.last = e.clientX;
         this.#aim(clamp(drag.x + (e.clientX - drag.from) / (this.root.clientWidth * SWIPE)), this.target.y, 0.25);
       }
-      else if (e.pointerType === 'mouse' && !drag && !still.matches) { this.touched = true; this.#aim((e.clientX / innerWidth) * 2 - 1, this.target.y); }
+      else if (e.pointerType === 'mouse' && !drag && this.motionOn && !this.suspended) { this.touched = true; this.#aim((e.clientX / innerWidth) * 2 - 1, this.target.y); }
     }, { passive: true });
     // Let go and the view glides on a little, then stays where you left it.
     const drop = (e) => {
@@ -231,14 +285,19 @@ export class Stage {
     addEventListener('pointerup', drop);
     addEventListener('pointercancel', drop);
     this._dragging = () => !!drag;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.#stopAmbient();
+      else if (this.motionOn && !this.suspended && !this.playing) this.#startAmbient();
+    });
     if (still.matches) return; // only move when the visitor moves it
 
     addEventListener('scroll', () => {
-      if (this.tilt !== 'on') this.#aim(this.target.x, Math.min(1, scrollY / 400));
+      if (this.motionOn && this.tilt !== 'on' && !this.suspended) this.#aim(this.target.x, Math.min(1, scrollY / 400));
     }, { passive: true });
 
-    // Android and other browsers that don't require a permission prompt start moving immediately on HTTPS.
+    // Start living motion immediately; Android sensors take over automatically on HTTPS.
     if (this.canTilt && !this.needsTiltPermission && isSecureContext) this.#listenTilt(true);
+    this.#startAmbient();
   }
 
   get canTilt() {
@@ -249,35 +308,77 @@ export class Stage {
     return typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
   }
 
-  /** Turn phone-tilt look-around on or off (must be called inside a tap on iOS). */
+  async #requestTilt() {
+    this.tiltAsked = true;
+    try {
+      const res = await DeviceOrientationEvent.requestPermission();
+      if (res === 'granted') {
+        this.motionOn = true;
+        this.#listenTilt(false);
+        return 'on';
+      }
+      this.tilt = 'denied';
+      this.onChange();
+      return 'denied';
+    } catch {
+      this.tilt = 'denied';
+      this.onChange();
+      return 'denied';
+    }
+  }
+
+  /** Toggle motion ON/OFF (on iOS, first tap upgrades living motion to full phone tilt). */
   async toggleTilt() {
-    if (this.tilt === 'on') {
+    if (this.motionOn) {
+      if (this.needsTiltPermission && this.tilt !== 'on' && !this.tiltAsked && isSecureContext) {
+        return this.#requestTilt();
+      }
+      this.motionOn = false;
       this.#stopTilt();
+      this.#stopAmbient();
+      this.#aim(0, 0, 0.12);
+      this.onChange();
       return 'off';
     }
-    if (!isSecureContext) return 'insecure';
-    if (this.needsTiltPermission) {
-      try {
-        const res = await DeviceOrientationEvent.requestPermission();
-        if (res !== 'granted') { this.tilt = 'denied'; this.onChange(); return 'denied'; }
-      } catch {
-        this.tilt = 'denied';
-        this.onChange();
-        return 'denied';
+    this.motionOn = true;
+    if (this.canTilt && isSecureContext) {
+      if (this.needsTiltPermission) {
+        const res = await this.#requestTilt();
+        if (res === 'on') return 'on';
+      } else {
+        this.#listenTilt(false);
       }
     }
-    this.#listenTilt(false);
-    return 'on';
+    this.#startAmbient();
+    this.onChange();
+    return this.canTilt && !isSecureContext ? 'insecure' : 'on';
+  }
+
+  #startAmbient() {
+    if (still.matches || !this.motionOn || this.suspended || this.ambientFrame || this.tilt === 'on') return;
+    const t0 = performance.now();
+    const step = (now) => {
+      this.ambientFrame = null;
+      if (!this.motionOn || this.suspended || this.playing || this.tilt === 'on' || this.touched || document.hidden) return;
+      const phase = ((now - t0) / 1000) * 0.52;
+      this.#aim(Math.sin(phase) * 0.24, this.target.y, 0.04);
+      this.ambientFrame = requestAnimationFrame(step);
+    };
+    this.ambientFrame = requestAnimationFrame(step);
+  }
+
+  #stopAmbient() {
+    if (this.ambientFrame) { cancelAnimationFrame(this.ambientFrame); this.ambientFrame = null; }
   }
 
   #listenTilt(passive) {
     if (this._onTilt) return;
     const clamp = (n) => Math.max(-1, Math.min(1, n));
     let baseX = null, baseY = null;
-    if (!passive) { this.tilt = 'on'; this.onChange(); }
+    if (!passive) { this.tilt = 'on'; this.#stopAmbient(); this.onChange(); }
     this._onTilt = ({ gamma, beta }) => {
-      if (gamma == null || beta == null || this._dragging?.() || this.playing) return;
-      if (this.tilt !== 'on') { this.tilt = 'on'; this.onChange(); }
+      if (!this.motionOn || this.suspended || gamma == null || beta == null || this._dragging?.() || this.playing) return;
+      if (this.tilt !== 'on') { this.tilt = 'on'; this.#stopAmbient(); this.onChange(); }
       this.touched = true;
       // Match portrait or landscape so tilting the phone left/right always moves horizontally.
       const angle = ((screen.orientation?.angle ?? window.orientation ?? 0) + 360) % 360;
@@ -296,18 +397,12 @@ export class Stage {
   #stopTilt() {
     if (this._onTilt) { removeEventListener('deviceorientation', this._onTilt); this._onTilt = null; }
     this.tilt = 'off';
-    this.#aim(0, Math.min(1, scrollY / 400), 0.08);
     this.onChange();
   }
 
-  /** One calm, graceful glance left and right on arrival, so people feel the depth right away. */
+  /** Gentle living motion replaces the one-shot glance; kept as a safe no-op hook. */
   async glance() {
-    if (still.matches) return;
-    for (const [pause, x] of [[750, 0.48], [950, -0.48], [1050, 0]]) {
-      await wait(pause);
-      if (this.touched || this.playing) return;
-      this.#aim(x, this.target.y, 0.045);
-    }
+    if (this.motionOn && !this.suspended) this.#startAmbient();
   }
 
   #aim(x, y, pace = 0.08) {

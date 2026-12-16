@@ -24,8 +24,15 @@
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
-  <main class="app" id="app" aria-busy="true">
+  <main class="app" id="app" data-view="drinks" aria-busy="true">
 
+    <!-- Secondary header shown on Taste & Beans and Café views -->
+    <header class="page-bar" id="pageBar">
+      <p class="brand"><span class="logo" id="logoSub"></span> <span class="brand-sub" id="appTitleSub"></span></p>
+      <button class="lang lang-dark" id="langBtnSub" type="button"></button>
+    </header>
+
+    <!-- Photographic café stage (Drinks view) -->
     <section class="stage" id="stage" data-view="cup">
       <div class="scene" data-scene>
         <div class="layers" data-layers></div>
@@ -57,33 +64,66 @@
     </section>
 
     <div class="panel">
-      <div class="doors" id="doors" role="tablist"></div>
-      <div class="tiles" id="tiles" role="tabpanel"></div>
-      <section class="about">
-        <p class="served" id="served" hidden></p>
-        <p class="line" id="line"></p>
-      </section>
-      <section class="controls" id="controls"></section>
-      <section class="bean" id="bean" hidden></section>
+      <!-- Desktop top navigation -->
+      <nav class="desk-nav" id="deskNav" aria-label="Main"></nav>
 
-      <div class="expert-bar">
-        <button class="expert-toggle" id="expertBtn" type="button" role="switch" aria-checked="false">
-          <span class="expert-copy">
-            <strong id="expertTitle"></strong>
-            <span id="expertHint"></span>
-          </span>
-          <i class="switch" aria-hidden="true"></i>
-        </button>
-      </div>
+      <!-- VIEW 1: DRINKS -->
+      <div class="view-pane" id="viewDrinks">
+        <div class="scope-bar" id="scopeBar" role="tablist"></div>
+        <div class="doors" id="doors" role="tablist" hidden></div>
+        <div class="tiles" id="tiles" role="tabpanel"></div>
 
-      <div class="expert-drawer" id="expertDrawer" aria-hidden="true">
-        <div class="expert-inner">
-          <div class="inside" id="inside"></div>
-          <p class="tip" id="tip"></p>
+        <section class="about">
+          <div class="status-row">
+            <p class="served" id="served"></p>
+          </div>
+          <p class="line" id="line"></p>
+          <div class="profile" id="profile"></div>
+          <p class="profile-note" id="profileNote"></p>
+          <ul class="serving-tags" id="servingTags" hidden></ul>
+        </section>
+
+        <section class="compare-wrap" id="compareWrap">
+          <h2 class="section-eyebrow" id="compareTitle"></h2>
+          <section class="controls" id="controls"></section>
+        </section>
+
+        <div class="expert-bar">
+          <button class="expert-toggle" id="expertBtn" type="button" role="switch" aria-checked="false">
+            <span class="expert-copy">
+              <strong id="expertTitle"></strong>
+              <span id="expertHint"></span>
+            </span>
+            <i class="switch" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="expert-drawer" id="expertDrawer" aria-hidden="true">
+          <div class="expert-inner">
+            <div class="inside" id="inside"></div>
+            <p class="tip" id="tip"></p>
+          </div>
         </div>
       </div>
 
-      <footer class="footer">
+      <!-- VIEW 2: TASTE & BEANS -->
+      <div class="view-pane" id="viewTaste" hidden>
+        <header class="editorial-head">
+          <h2 class="editorial-title" id="tasteHead"></h2>
+          <p class="editorial-sub" id="tasteSub"></p>
+        </header>
+        <div class="subtabs" id="tasteTabs" role="tablist"></div>
+        <section class="taste-pane" id="paneBeans"></section>
+        <section class="taste-pane" id="paneLab" hidden></section>
+        <section class="taste-pane" id="paneBrewing" hidden></section>
+      </div>
+
+      <!-- VIEW 3: CAFÉ -->
+      <div class="view-pane" id="viewCafe" hidden>
+        <section class="cafe-guide" id="cafeGuide"></section>
+      </div>
+
+      <footer class="footer" id="footer">
         <p class="story" id="story"></p>
         <div class="links" id="links"></div>
         <p class="credit" id="credit"></p>
@@ -91,12 +131,19 @@
     </div>
   </main>
 
-  <dialog class="sheet" id="reviewSheet" aria-labelledby="reviewTitle">
-    <h2 id="reviewTitle"></h2>
-    <p id="reviewText"></p>
-    <a class="sheet-go" id="reviewGo" target="_blank" rel="noopener"></a>
-    <button class="sheet-later" id="reviewLater" type="button"></button>
+  <!-- Mobile bottom navigation -->
+  <nav class="bottom-nav" id="bottomNav" aria-label="Main"></nav>
+
+  <!-- Full-size bilingual card to show the barista at the counter -->
+  <dialog class="sheet barista-sheet" id="baristaSheet" aria-labelledby="baristaOrigin">
+    <p class="barista-prompt" id="baristaPrompt"></p>
+    <h2 class="barista-origin" id="baristaOrigin"></h2>
+    <p class="barista-alt" id="baristaAlt"></p>
+    <p class="barista-meta" id="baristaMeta"></p>
+    <ul class="barista-notes" id="baristaNotes"></ul>
+    <button class="sheet-go barista-close" id="baristaClose" type="button"></button>
   </dialog>
+
   <p class="toast" id="toast" role="status"></p>
   <noscript><p class="load-error">This guide needs JavaScript. / このガイドにはJavaScriptが必要です。</p></noscript>
 </body>
