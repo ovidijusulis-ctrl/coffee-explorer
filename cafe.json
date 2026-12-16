@@ -123,8 +123,8 @@
         },
         "clips": [
           {
-            "src": "media/shared/single.mp4",
-            "poster": "media/shared/single.webp",
+            "src": "media/drinks/espresso/clip-1.mp4",
+            "poster": "media/drinks/espresso/clip-1.webp",
             "caption": {
               "en": "Pull the shot",
               "ja": "エスプレッソを抽出"
@@ -176,8 +176,8 @@
         },
         "clips": [
           {
-            "src": "media/shared/double.mp4",
-            "poster": "media/shared/double.webp",
+            "src": "media/drinks/doppio/clip-1.mp4",
+            "poster": "media/drinks/doppio/clip-1.webp",
             "caption": {
               "en": "Pull a double shot",
               "ja": "ダブルショットを抽出"
@@ -356,8 +356,8 @@
         },
         "clips": [
           {
-            "src": "media/shared/single.mp4",
-            "poster": "media/shared/single.webp",
+            "src": "media/drinks/espresso/clip-1.mp4",
+            "poster": "media/drinks/espresso/clip-1.webp",
             "caption": {
               "en": "Pull the shot",
               "ja": "エスプレッソを抽出"
@@ -431,6 +431,14 @@
               "en": "Add warm milk",
               "ja": "温めたミルクを注ぐ"
             }
+          },
+          {
+            "src": "media/drinks/cortado/clip-3.mp4",
+            "poster": "media/drinks/cortado/clip-3.webp",
+            "caption": {
+              "en": "Finish with a heart",
+              "ja": "ハートを描いて仕上げ"
+            }
           }
         ]
       },
@@ -501,6 +509,14 @@
               "en": "Pour silky milk",
               "ja": "なめらかなミルクを注ぐ"
             }
+          },
+          {
+            "src": "media/drinks/flat-white/clip-3.mp4",
+            "poster": "media/drinks/flat-white/clip-3.webp",
+            "caption": {
+              "en": "Pour the swan art",
+              "ja": "スワンのラテアート"
+            }
           }
         ]
       },
@@ -562,6 +578,14 @@
             "caption": {
               "en": "Pour the milk and foam",
               "ja": "ミルクと泡を注ぐ"
+            }
+          },
+          {
+            "src": "media/drinks/cappuccino/clip-3.mp4",
+            "poster": "media/drinks/cappuccino/clip-3.webp",
+            "caption": {
+              "en": "Top with airy foam",
+              "ja": "ふわふわの泡で仕上げ"
             }
           }
         ]
@@ -632,8 +656,8 @@
             "src": "media/drinks/latte/clip-3.mp4",
             "poster": "media/drinks/latte/clip-3.webp",
             "caption": {
-              "en": "Ready to drink",
-              "ja": "できあがり"
+              "en": "Pour the latte art",
+              "ja": "ラテアートを描く"
             }
           }
         ]
@@ -687,11 +711,11 @@
         },
         "clips": [
           {
-            "src": "media/shared/single.mp4",
-            "poster": "media/shared/single.webp",
+            "src": "media/drinks/mocha/clip-1.mp4",
+            "poster": "media/drinks/mocha/clip-1.webp",
             "caption": {
-              "en": "Pull the shot",
-              "ja": "エスプレッソを抽出"
+              "en": "Melt chocolate with espresso",
+              "ja": "エスプレッソでチョコを溶かす"
             }
           },
           {
@@ -700,6 +724,14 @@
             "caption": {
               "en": "Pour over chocolate",
               "ja": "チョコレートにミルクを注ぐ"
+            }
+          },
+          {
+            "src": "media/drinks/mocha/clip-3.mp4",
+            "poster": "media/drinks/mocha/clip-3.webp",
+            "caption": {
+              "en": "Finish with chocolate art",
+              "ja": "チョコアートで仕上げ"
             }
           }
         ]
