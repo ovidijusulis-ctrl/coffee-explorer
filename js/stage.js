@@ -2,8 +2,9 @@ import { drawDrink, drawnLabels } from './drawn.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 // Looking around: the cup is the pivot and stays put, and things slide further the further back they are.
-const REACH = 0.11;  // how far something infinitely far away would move, as a share of the stage width
+const SWIPE = 0.5;   // share of the stage width a finger crosses to go from straight on to fully round
 const STAND = 0.85;  // where the cup stands, as a share of the stage height
+const FRAME = 1080;  // px of artwork in one stage width. Wider layers are extra room to look around in
 const EDGE = 0.43;   // the far edge of the counter
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -36,6 +37,12 @@ export class Stage {
       layer.style.setProperty('--depth', depth);
       const img = Object.assign(new Image(), { src, alt: '', decoding: 'async', draggable: false });
       img.addEventListener('error', () => layer.remove(), { once: true });
+      img.addEventListener('load', () => {
+        const wide = img.naturalWidth / FRAME;
+        layer.dataset.wide = wide;
+        Object.assign(layer.style, { width: `${wide * 100}%`, left: `${(1 - wide) * 50}%`, right: 'auto' });
+        this.#look();
+      }, { once: true });
       layer.append(img);
       return layer;
     }));
@@ -75,6 +82,7 @@ export class Stage {
       this.vessel?.classList.remove('is-on');
       next.classList.add('is-on');
       this.vessel = next;
+      this.#turnable();
       this.#label();
     };
     if (!src) { fallback(); reveal(); return; }
@@ -184,17 +192,29 @@ export class Stage {
   // or move the mouse. Scrolling adds a little height.
   #motion() {
     const clamp = (n) => Math.max(-1, Math.min(1, n));
-    let drag = null;
+    let drag = null, lastTap = 0;
     this.root.addEventListener('pointerdown', (e) => {
       if (e.target.closest('button, a') || this.playing) return;
-      drag = { id: e.pointerId, from: e.clientX, x: this.now.x };
+      const now = Date.now();
+      if (now - lastTap < 320 && Math.abs(this.now.x) > 0.04) { this.#aim(0, this.target.y, 0.08); lastTap = 0; return; }
+      lastTap = now;
+      drag = { id: e.pointerId, from: e.clientX, x: this.now.x, last: e.clientX, speed: 0 };
       this.touched = true;
     });
     addEventListener('pointermove', (e) => {
-      if (drag?.id === e.pointerId) this.#aim(clamp(drag.x + (e.clientX - drag.from) / (this.root.clientWidth * 0.42)), this.target.y, 0.22);
+      if (drag?.id === e.pointerId) {
+        drag.speed = drag.speed * 0.6 + (e.clientX - drag.last) * 0.4;
+        drag.last = e.clientX;
+        this.#aim(clamp(drag.x + (e.clientX - drag.from) / (this.root.clientWidth * SWIPE)), this.target.y, 0.25);
+      }
       else if (e.pointerType === 'mouse' && !drag && !still.matches) { this.touched = true; this.#aim((e.clientX / innerWidth) * 2 - 1, this.target.y); }
     }, { passive: true });
-    const drop = (e) => { if (drag?.id === e.pointerId) { drag = null; this.#aim(0, this.target.y, 0.045); } };
+    // Let go and the view glides on a little, then stays where you left it.
+    const drop = (e) => {
+      if (drag?.id !== e.pointerId) return;
+      this.#aim(clamp(this.target.x + (drag.speed * 5) / (this.root.clientWidth * SWIPE)), this.target.y, 0.07);
+      drag = null;
+    };
     addEventListener('pointerup', drop);
     addEventListener('pointercancel', drop);
     if (still.matches) return; // only move when the visitor moves it
@@ -240,23 +260,60 @@ export class Stage {
 
   #look() {
     const { x, y } = this.now, layers = [...this.layersEl.children];
-    const far = (depth) => (1 - depth) * REACH; // share of the stage width
-    const overscan = 1.2;                       // layers are 20% bigger than the stage
-    const wide = this.scene.clientWidth;
-    const spare = 0.1 - (this.root.clientWidth / wide - 1) / 2; // layer left over beyond each side of the stage
-    // Near the end of a swipe a layer grows a touch, so its edge never comes into view. At rest it is exactly life-size.
-    const cover = (share) => 1 + Math.max(0, Math.abs(x) * share + 0.004 - spare) / (overscan / 2);
+    const outside = (this.root.clientWidth / this.scene.clientWidth - 1) / 2; // stage beyond the scene, each side
+    const wide = (el) => Number(el?.dataset.wide ?? 1.2);
+    const spare = (el) => (wide(el) - 1) / 2 - outside;
+    // Look as far as the artwork allows: a wider photo of the room means a bigger move.
+    const back = layers[0], depthOf = (el) => Number(el.dataset.depth);
+    const reach = back && depthOf(back) < 1 ? Math.min(0.44, Math.max(0.11, spare(back) / (1 - depthOf(back)))) : 0;
+    const far = (el) => (1 - depthOf(el)) * reach; // how far it slides, as a share of the scene width
+    // If a layer would run out, it grows a touch so its edge never shows. At rest it is exactly life-size.
+    const cover = (el, move) => 1 + Math.max(0, Math.abs(x) * move + 0.004 - spare(el)) / (wide(el) / 2);
     for (const [i, el] of layers.entries()) {
-      const depth = Number(el.dataset.depth);
-      if (depth < 1 || i === 0) {
-        const move = far(depth) / overscan * 100;
-        el.style.transform = `translate3d(${(x * move).toFixed(3)}%, ${(y * move * 0.35).toFixed(3)}%, 0) scale(${cover(far(depth)).toFixed(4)})`;
+      if (depthOf(el) < 1 || i === 0) {
+        const move = far(el);
+        el.style.transform = `translate3d(${((x * move * 100) / wide(el)).toFixed(3)}%, ${(y * move * 20).toFixed(3)}%, 0) scale(${cover(el, move).toFixed(4)})`;
         continue;
       }
       // The counter is a surface, not a card: its far edge travels with the bar behind it, and where the cup stands it holds still.
-      const edge = far(Number(layers[i - 1].dataset.depth)), drop = (STAND - EDGE) / 0.8; // stage is 4:5, so height is width / 0.8
-      el.style.transformOrigin = `50% ${((STAND + 0.1) / overscan) * 100}%`;
-      el.style.transform = `skewX(${(-Math.atan((x * edge) / drop)).toFixed(5)}rad) scale(${cover(edge).toFixed(4)}, ${(1 - (y * edge * 0.35) / drop).toFixed(5)})`;
+      const edge = far(layers[i - 1]), drop = (STAND - EDGE) / 0.8; // the scene is 4:5, so height is width / 0.8
+      el.style.transformOrigin = `50% ${((STAND + 0.1) / 1.2) * 100}%`;
+      el.style.transform = `skewX(${(-Math.atan((x * edge) / drop)).toFixed(5)}rad) scale(${cover(el, edge).toFixed(4)}, ${(1 - (y * edge * 0.25) / drop).toFixed(5)})`;
     }
+    this.#turn(x);
+  }
+
+  // The cup itself turns: a short run of renders from left to right, fetched once the still is up.
+  async #turnable() {
+    const { orbit } = this.drink.media ?? {}, vessel = this.vessel;
+    if (!orbit || this.view !== 'cup' || this.drawn || vessel.querySelector('canvas') || navigator.connection?.saveData) return;
+    await wait(250); // not for drinks people are just flicking past
+    if (vessel !== this.vessel) return;
+    const still = vessel.querySelector('img');
+    const frames = await Promise.all(Array.from({ length: orbit.frames }, async (_, i) => {
+      const img = Object.assign(new Image(), { src: orbit.src.replace('##', String(i).padStart(2, '0')) });
+      await img.decode();
+      return img;
+    })).catch(() => null);
+    if (!frames || vessel !== this.vessel || !still.isConnected) return;
+    const canvas = Object.assign(document.createElement('canvas'), { width: frames[0].naturalWidth, height: frames[0].naturalHeight, hidden: true });
+    vessel.append(canvas);
+    this.orbit = { vessel, still, canvas, frames, at: -1 };
+    this.#turn(this.now.x);
+  }
+
+  #turn(x) {
+    const o = this.orbit;
+    if (!o || o.vessel !== this.vessel || !o.canvas.isConnected) return;
+    const middle = (o.frames.length - 1) / 2, at = Math.round(middle + x * middle);
+    if (at === o.at) return;
+    o.at = at;
+    if (at !== middle) {
+      const ctx = o.canvas.getContext('2d');
+      ctx.clearRect(0, 0, o.canvas.width, o.canvas.height);
+      ctx.drawImage(o.frames[at], 0, 0);
+    }
+    o.canvas.hidden = at === middle; // straight on, show the full-size still
+    o.still.style.visibility = at === middle ? '' : 'hidden';
   }
 }

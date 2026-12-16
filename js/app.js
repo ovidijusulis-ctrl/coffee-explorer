@@ -88,6 +88,11 @@ async function start() {
     else { stage.play(); scrollTo({ top: 0, behavior: scrollBehavior() }); tapped(); }
   });
   $('viewBtn').addEventListener('click', () => { setView(stage.view === 'glass' ? 'cup' : 'glass'); tapped(); });
+  $('moreMake').addEventListener('toggle', () => {
+    if ($('moreMake').open && matchMedia('(max-width: 567px) and (orientation: portrait)').matches) {
+      requestAnimationFrame(() => $('moreMake').scrollIntoView({ behavior: scrollBehavior(), block: 'start' }));
+    }
+  });
   addEventListener('hashchange', () => {
     const id = location.hash.slice(1);
     if (id !== state.drink && L.byId(cafe, id)) set(L.pick(cafe, id));
@@ -304,7 +309,7 @@ function renderBrew(box, d, w) {
   if (controlsFor !== now || !box.childElementCount) {
     controlsFor = now;
     box.replaceChildren(
-      el('div', { className: 'brew-head' }, el('h2', { textContent: w.brew }),
+      el('div', { className: 'brew-head' },
         el('button', { type: 'button', className: 'reset', textContent: w.reset, onclick: () => { dials[d.id] = L.defaultDials(d.brew); render(); } })),
       el('div', { className: 'dials' }, ...['ratio', 'grind', 'temp', 'time'].map((name) => {
         const dial = d.brew[name];
@@ -344,9 +349,11 @@ function renderBrewState(box, d, w) {
 function renderAbout() {
   const d = drink(), w = ui(), now = parts(), list = L.layers(now);
   $('line').textContent = t(d.line);
+  $('makeTitle').textContent = d.brew ? w.brew : w.makeIt;
+  $('insideTitle').textContent = w.inside;
+  $('insideTotal').textContent = `${w.about} ${L.total(now)} ml`;
   $('tip').replaceChildren(el('strong', { textContent: w.guide }), ` ${t(d.tip)}`);
   fill($('inside'),
-    el('div', { className: 'inside-head' }, el('h2', { textContent: w.inside }), el('span', { className: 'inside-total', textContent: `${w.about} ${L.total(now)} ml` })),
     el('div', { className: 'bar', attrs: { 'aria-hidden': 'true' } }, ...list.map(({ part, share }) => {
       const piece = el('i', { className: `part-${part}` });
       piece.style.flexGrow = share;
@@ -360,8 +367,9 @@ function renderAbout() {
 
 function renderBean() {
   const box = $('bean'), w = ui(), bean = cafe.beans.find((b) => b.id === beanId);
-  box.hidden = !drink().brew || !bean;
-  if (box.hidden) return;
+  $('moreBean').hidden = !drink().brew || !bean;
+  if ($('moreBean').hidden) return;
+  $('beanTitle').textContent = w.theBeans;
   keepFocus(box, () => fill(box,
     cafe.beans.length > 1 ? el('div', { className: 'bean-pick', attrs: { role: 'group', 'aria-label': w.beans } }, el('h2', { textContent: w.beans }),
       el('div', { className: 'bean-list' }, ...cafe.beans.map((b) => el('button', { type: 'button', attrs: { 'aria-pressed': b.id === beanId }, onclick: () => { beanId = b.id; renderBean(); tapped(); } },

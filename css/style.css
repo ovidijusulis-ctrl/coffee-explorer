@@ -37,7 +37,7 @@ ul { list-style: none; padding: 0; }
 
 /* The counter. Keep the shared registration of stills and films. Use the
    overscan below the frame for the edge beneath the menu. */
-.app { --lip: 24px; --height: min(125vw, max(114vw, 56svh)); }
+.app { --lip: 24px; --height: min(150vw, max(112vw, 100svh - 219px)); }
 .stage {
   position: relative; isolation: isolate; overflow: hidden; color: #fffaf3;
   height: calc(var(--height) + var(--lip) + env(safe-area-inset-top));
@@ -52,7 +52,7 @@ ul { list-style: none; padding: 0; }
 }
 .scene {
   position: absolute; left: 50%; bottom: calc(var(--lip) + 26px);
-  width: clamp(89%, (var(--height) - 35px) * .8, 96%); aspect-ratio: 4 / 5; transform: translateX(-50%); pointer-events: none;
+  width: clamp(89%, (var(--height) - 35px) * .8, 114%); aspect-ratio: 4 / 5; transform: translateX(-50%); pointer-events: none;
 }
 .layers, .vessel, .clip, .stage-shade { position: absolute; inset: 0; }
 .stage { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; } /* swipe sideways to look around */
@@ -61,14 +61,14 @@ ul { list-style: none; padding: 0; }
 .layer:first-child:not(:only-child) img { transform: translateY(4%); transition: transform .35s var(--ease); }
 [data-playing] .layer:first-child img { transform: none; }
 .clip { mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent); }
-.vessel img { mask-image: linear-gradient(to right, transparent, black 13%, black 87%, transparent); }
-.layer img, .vessel img, .clip { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vessel > :is(img, canvas) { position: absolute; inset: 0; mask-image: linear-gradient(to right, transparent, black 13%, black 87%, transparent); }
+.layer img, .vessel img, .vessel canvas, .clip { width: 100%; height: 100%; object-fit: cover; display: block; }
 .vessel, .clip { opacity: 0; transition: opacity .28s var(--ease); }
 .vessel.is-on, .clip.is-on { opacity: 1; }
 .vessel.is-on > * { animation: set-down .48s var(--ease); }
 @keyframes set-down { from { transform: translateY(-2.6%); } }
 .stage:has(.clip.is-on) .vessel, [data-playing] .layer-labels { opacity: 0; }
-.stage:is([data-cup=tall-glass],[data-brew][data-view=glass]) .vessel > img {
+.stage:is([data-cup=tall-glass],[data-brew][data-view=glass]) .vessel > :is(img, canvas) {
   scale: .8; transform-origin: 50% 84%;
 }
 .vessel .drawn { position: absolute; left: 17%; bottom: 7.5%; width: 66%; }
@@ -238,6 +238,38 @@ input[type=range]::-moz-range-thumb {
 .chips [aria-pressed=true] { background: var(--ink); color: var(--bg); }
 .chips [aria-pressed=true]::before { content: '−'; }
 
+/* One tap away, not in the way */
+.more { margin-top: 22px; border-top: 1px solid var(--line); }
+.more details { border-bottom: 1px solid var(--line); }
+.more summary {
+  display: flex; align-items: center; gap: 10px; min-height: 58px; cursor: pointer; list-style: none;
+  font-size: 16px; font-weight: 600; -webkit-tap-highlight-color: transparent;
+}
+.more summary::-webkit-details-marker { display: none; }
+.more summary small { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--muted); }
+.more summary::after {
+  content: ''; width: 8px; height: 8px; margin: -4px 4px 0 0; border: solid var(--muted); border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg); transition: transform .2s var(--ease);
+}
+.more summary:not(:has(small))::after { margin-left: auto; }
+.more [open] > summary::after { transform: translateY(4px) rotate(-135deg); }
+.more details > :last-child { margin-bottom: 24px; }
+.more .inside, .more .bean, .more .tip { margin-top: 0; }
+.more .tip { margin-top: 18px; }
+.more .bean { border: 0; padding: 0; }
+.brew-head { justify-content: flex-end; }
+.about { margin-top: 4px; border: 0; padding-top: 0; }
+/* While adjusting a drink, the cup stays in sight above the controls. */
+@media (max-width: 567px) and (orientation: portrait) {
+  .app:has(#moreMake[open]) { --lip: 0px; --height: 44svh; }
+  .app:has(#moreMake[open]) .stage { position: sticky; top: 0; z-index: 2; }
+  .app:has(#moreMake[open]) .drink-title { top: calc(env(safe-area-inset-top) + 44px); }
+  .app:has(#moreMake[open]) h1 { font-size: 30px; }
+  .app:has(#moreMake[open]) .scene { width: 74%; bottom: 8px; }
+  .app:has(#moreMake[open]) .stage-actions { display: none; }
+  #moreMake { scroll-margin-top: calc(44svh + 8px); }
+}
+
 /* Brewing bench */
 .brew-head { margin-block: -8px; }
 .reset { color: var(--strong); font-size: 14px; font-weight: 600; min-width: 52px; }
@@ -292,7 +324,7 @@ input[type=range]::-moz-range-thumb {
 }
 
 /* Tasting notes and recipe */
-.about, .bean, .footer { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 26px; }
+.bean, .footer { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 26px; }
 .served { font-size: 12px; font-weight: 600; color: var(--strong); margin-bottom: 8px; }
 .served::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; background: var(--accent); }
 .line { font: 450 clamp(24px, 6.3cqw, 32px)/1.2 var(--display); letter-spacing: -.015em; text-wrap: pretty; }

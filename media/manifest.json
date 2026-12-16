@@ -1,0 +1,175 @@
+{
+  "espresso": {
+    "labels": [
+      {
+        "part": "espresso",
+        "x": 0.6093,
+        "y": 0.7978
+      }
+    ]
+  },
+  "doppio": {
+    "labels": [
+      {
+        "part": "espresso",
+        "x": 0.625,
+        "y": 0.7837
+      }
+    ]
+  },
+  "americano": {
+    "labels": [
+      {
+        "part": "espresso",
+        "x": 0.6676,
+        "y": 0.6111
+      },
+      {
+        "part": "water",
+        "x": 0.6444,
+        "y": 0.7259
+      }
+    ]
+  },
+  "espresso-tonic": {
+    "labels": [
+      {
+        "part": "espresso",
+        "x": 0.6565,
+        "y": 0.5519
+      },
+      {
+        "part": "tonic",
+        "x": 0.6361,
+        "y": 0.7052
+      }
+    ]
+  },
+  "macchiato": {
+    "labels": [
+      {
+        "part": "foam",
+        "x": 0.638,
+        "y": 0.7593
+      },
+      {
+        "part": "espresso",
+        "x": 0.5972,
+        "y": 0.8059
+      }
+    ]
+  },
+  "cortado": {
+    "labels": [
+      {
+        "part": "espresso",
+        "x": 0.638,
+        "y": 0.757
+      },
+      {
+        "part": "milk",
+        "x": 0.6009,
+        "y": 0.8037
+      }
+    ]
+  },
+  "flat-white": {
+    "labels": [
+      {
+        "part": "foam",
+        "x": 0.6574,
+        "y": 0.6622
+      },
+      {
+        "part": "espresso",
+        "x": 0.6481,
+        "y": 0.7089
+      },
+      {
+        "part": "milk",
+        "x": 0.6315,
+        "y": 0.7733
+      }
+    ]
+  },
+  "cappuccino": {
+    "labels": [
+      {
+        "part": "foam",
+        "x": 0.6565,
+        "y": 0.6681
+      },
+      {
+        "part": "espresso",
+        "x": 0.6444,
+        "y": 0.7259
+      },
+      {
+        "part": "milk",
+        "x": 0.625,
+        "y": 0.7837
+      }
+    ]
+  },
+  "latte": {
+    "labels": [
+      {
+        "part": "foam",
+        "x": 0.6741,
+        "y": 0.5815
+      },
+      {
+        "part": "espresso",
+        "x": 0.6639,
+        "y": 0.6281
+      },
+      {
+        "part": "milk",
+        "x": 0.6444,
+        "y": 0.7259
+      }
+    ]
+  },
+  "mocha": {
+    "labels": [
+      {
+        "part": "foam",
+        "x": 0.6741,
+        "y": 0.5815
+      },
+      {
+        "part": "espresso",
+        "x": 0.6639,
+        "y": 0.6281
+      },
+      {
+        "part": "milk",
+        "x": 0.6491,
+        "y": 0.703
+      },
+      {
+        "part": "chocolate",
+        "x": 0.6194,
+        "y": 0.7896
+      }
+    ]
+  },
+  "pour-over": {
+    "labels": [
+      {
+        "part": "coffee",
+        "x": 0.6278,
+        "y": 0.7511
+      }
+    ]
+  },
+  "aeropress": {
+    "labels": [
+      {
+        "part": "coffee",
+        "x": 0.6426,
+        "y": 0.7511
+      }
+    ]
+  }
+}

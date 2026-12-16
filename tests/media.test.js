@@ -23,6 +23,11 @@ for (const file of files) {
       check(media.still, 220);
       check(media.glass, 220);
       check(media.thumb, 40);
+      if (media.orbit) {
+        for (let i = 0; i < media.orbit.frames; i++) {
+          check(media.orbit.src.replace('##', String(i).padStart(2, '0')), 45);
+        }
+      }
       for (const clip of media.clips ?? []) {
         check(clip.src, 1000);
         check(clip.poster, 200);
