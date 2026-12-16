@@ -28,6 +28,7 @@ export class Stage {
     this.now = { x: 0, y: 0 };
     this.tilt = 'off'; // 'off' | 'on' | 'denied'
     this.firstOrbit = true;
+    this.orbitCache = new Map();
     this.#motion();
   }
 
@@ -37,7 +38,7 @@ export class Stage {
       const layer = Object.assign(document.createElement('div'), { className: 'layer' });
       layer.dataset.depth = depth;
       layer.style.setProperty('--depth', depth);
-      const img = Object.assign(new Image(), { src, alt: '', decoding: 'async', draggable: false });
+      const img = Object.assign(new Image(), { src, alt: '', decoding: 'async', draggable: false, fetchPriority: 'high' });
       img.addEventListener('error', () => layer.remove(), { once: true });
       img.addEventListener('load', () => {
         const wide = img.naturalWidth / FRAME;
@@ -88,7 +89,7 @@ export class Stage {
       this.#label();
     };
     if (!src) { fallback(); reveal(); return; }
-    const img = Object.assign(new Image(), { alt: '', draggable: false, src });
+    const img = Object.assign(new Image(), { alt: '', draggable: false, fetchPriority: 'high', src });
     img.decode().then(() => { if (turn === this.turn) { next.replaceChildren(img); this.drawn = false; reveal(); } },
       () => { if (turn === this.turn) { fallback(); reveal(); } });
   }
@@ -186,8 +187,16 @@ export class Stage {
     }
   }
 
-  /** Fetch the first clip early, unless the visitor is saving data. */
+  /** Fetch the first clip once the page settles, unless the visitor is saving data. */
   warm() {
+    clearTimeout(this.warmTimer);
+    if (!this.canWatch || this.playing) return;
+    this.warmTimer = setTimeout(() => this.warmNow(), 1500);
+  }
+
+  /** Immediately warm the first clip (e.g. when a finger nears Watch it made). */
+  warmNow() {
+    clearTimeout(this.warmTimer);
     const { saveData, effectiveType } = navigator.connection ?? {};
     if (saveData || /2g/.test(effectiveType ?? '') || !this.canWatch || this.playing) return;
     this.#load(this.videos[0], this.clips[0]);
@@ -355,18 +364,27 @@ export class Stage {
   async #turnable() {
     const { orbit } = this.drink.media ?? {}, vessel = this.vessel;
     if (!orbit || this.view !== 'cup' || this.drawn || vessel.querySelector('canvas') || navigator.connection?.saveData) return;
-    const delay = this.firstOrbit ? 0 : 120;
-    this.firstOrbit = false;
-    if (delay) await wait(delay); // avoid fetching mid-flick
+    const key = orbit.src, middle = (orbit.frames - 1) / 2;
+    let frames = this.orbitCache.get(key);
+    if (!frames) {
+      const delay = this.firstOrbit ? 180 : 120;
+      this.firstOrbit = false;
+      await wait(delay); // let the hero paint first and avoid fetching mid-flick
+      if (vessel !== this.vessel) return;
+      frames = await Promise.all(Array.from({ length: orbit.frames }, async (_, i) => {
+        if (i === middle) return null; // straight-on frame uses the full-size cup still
+        const img = Object.assign(new Image(), { src: orbit.src.replace('##', String(i).padStart(2, '0')), decoding: 'async' });
+        await img.decode();
+        return img;
+      })).catch(() => null);
+      if (!frames) return;
+      this.orbitCache.set(key, frames);
+    }
     if (vessel !== this.vessel) return;
     const still = vessel.querySelector('img');
-    const frames = await Promise.all(Array.from({ length: orbit.frames }, async (_, i) => {
-      const img = Object.assign(new Image(), { src: orbit.src.replace('##', String(i).padStart(2, '0')) });
-      await img.decode();
-      return img;
-    })).catch(() => null);
-    if (!frames || vessel !== this.vessel || !still.isConnected) return;
-    const canvas = Object.assign(document.createElement('canvas'), { width: frames[0].naturalWidth, height: frames[0].naturalHeight, hidden: true });
+    if (!still?.isConnected) return;
+    const sample = frames.find(Boolean);
+    const canvas = Object.assign(document.createElement('canvas'), { width: sample.naturalWidth, height: sample.naturalHeight, hidden: true });
     vessel.append(canvas);
     this.orbit = { vessel, still, canvas, frames, at: -1 };
     this.#turn(this.now.x);
@@ -378,7 +396,7 @@ export class Stage {
     const middle = (o.frames.length - 1) / 2, at = Math.round(middle + x * middle);
     if (at === o.at) return;
     o.at = at;
-    if (at !== middle) {
+    if (at !== middle && o.frames[at]) {
       const ctx = o.canvas.getContext('2d');
       ctx.clearRect(0, 0, o.canvas.width, o.canvas.height);
       ctx.drawImage(o.frames[at], 0, 0);

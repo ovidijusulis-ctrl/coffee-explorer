@@ -85,6 +85,8 @@ async function start() {
     render();
   });
   $('langBtn').hidden = cafe.languages.length < 2;
+  $('watchBtn').addEventListener('pointerenter', () => stage.warmNow(), { passive: true });
+  $('watchBtn').addEventListener('touchstart', () => stage.warmNow(), { passive: true });
   $('watchBtn').addEventListener('click', () => {
     if (stage.playing) stage.stop();
     else { stage.play(); scrollTo({ top: 0, behavior: scrollBehavior() }); tapped(); }

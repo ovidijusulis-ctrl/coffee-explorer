@@ -7,11 +7,20 @@
   <meta name="description" content="See how specialty coffee is really made, in the café's own cups.">
   <meta name="theme-color" content="#1f2022">
   <link rel="icon" href="media/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="cafe.json" as="fetch" crossorigin>
+  <link rel="preload" href="media/drinks/latte/cup.webp" as="image" type="image/webp" fetchpriority="high">
+  <link rel="preload" href="media/stage/front.webp" as="image" type="image/webp" fetchpriority="high">
+  <link rel="preload" href="media/stage/middle.webp" as="image" type="image/webp">
+  <link rel="preload" href="media/stage/back.webp" as="image" type="image/webp">
+  <link rel="stylesheet" href="css/style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..700&amp;family=Newsreader:opsz,wght@60,450&amp;display=swap">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..700&amp;family=Newsreader:opsz,wght@60,450&amp;display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..700&amp;family=Newsreader:opsz,wght@60,450&amp;display=swap"></noscript>
+  <link rel="modulepreload" href="js/app.js">
   <link rel="modulepreload" href="js/logic.js">
+  <link rel="modulepreload" href="js/stage.js">
+  <link rel="modulepreload" href="js/strings.js">
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
