@@ -45,21 +45,83 @@
       "name": { "en": "Espresso", "ja": "エスプレッソ" },
       "line": { "en": "Pure, concentrated coffee. The base of almost every drink here.", "ja": "凝縮されたコーヒーそのもの。多くのドリンクの土台です。" },
       "tip": { "en": "The golden layer on top is crema: oils and gas pushed out under pressure. It fades in a minute or two, so drink it fresh.", "ja": "表面の黄金色の泡は「クレマ」。圧力で押し出された油分とガスで、1〜2分で消えるので淹れたてをどうぞ。" },
-      "controls": { "shots": 1 }, "parts": { "espresso": 30 }, "media": {"still": "media/drinks/espresso/cup.webp", "glass": "media/drinks/espresso/glass.webp", "thumb": "media/drinks/espresso/thumb.webp", "orbit": {"src": "media/drinks/espresso/orbit/##.webp", "frames": 17}}, "cup": "espresso-cup", "source": "old app"
+      "controls": { "shots": 1 }, "parts": { "espresso": 30 }, "media": {
+        "still": "media/drinks/espresso/cup.webp",
+        "glass": "media/drinks/espresso/glass.webp",
+        "thumb": "media/drinks/espresso/thumb.webp",
+        "orbit": {
+          "src": "media/drinks/espresso/orbit/##.webp",
+          "frames": 17
+        },
+        "clips": [
+          {
+            "src": "media/shared/single.mp4",
+            "poster": "media/shared/single.webp",
+            "caption": {
+              "en": "Pull the shot",
+              "ja": "エスプレッソを抽出"
+            }
+          }
+        ]
+      }, "cup": "espresso-cup", "source": "old app"
     },
     {
       "id": "doppio", "group": "black", "served": false,
       "name": { "en": "Doppio", "ja": "ドッピオ" },
       "line": { "en": "Two shots in one cup. Same taste, twice the coffee.", "ja": "一杯に2ショット。味はそのまま、量は2倍。" },
       "tip": { "en": "Doppio is Italian for double. Many specialty cafés pull a double by default and build their milk drinks on it.", "ja": "「ドッピオ」はイタリア語で「2倍」。ダブルを基本にする専門店も多くあります。" },
-      "controls": { "shots": 2 }, "parts": { "espresso": 60 }, "media": {"still": "media/drinks/doppio/cup.webp", "glass": "media/drinks/doppio/glass.webp", "thumb": "media/drinks/doppio/thumb.webp", "orbit": {"src": "media/drinks/doppio/orbit/##.webp", "frames": 17}}, "cup": "espresso-cup", "source": "old app"
+      "controls": { "shots": 2 }, "parts": { "espresso": 60 }, "media": {
+        "still": "media/drinks/doppio/cup.webp",
+        "glass": "media/drinks/doppio/glass.webp",
+        "thumb": "media/drinks/doppio/thumb.webp",
+        "orbit": {
+          "src": "media/drinks/doppio/orbit/##.webp",
+          "frames": 17
+        },
+        "clips": [
+          {
+            "src": "media/shared/double.mp4",
+            "poster": "media/shared/double.webp",
+            "caption": {
+              "en": "Pull a double shot",
+              "ja": "ダブルショットを抽出"
+            }
+          }
+        ]
+      }, "cup": "espresso-cup", "source": "old app"
     },
     {
       "id": "americano", "group": "black", "served": true,
       "name": { "en": "Americano", "ja": "アメリカーノ" },
       "line": { "en": "Espresso with hot water. Light body, same flavour.", "ja": "エスプレッソをお湯で割って。軽い口当たりで風味はそのまま。" },
       "tip": { "en": "Pour the espresso over the water, not the other way round, and more of the crema survives.", "ja": "お湯の上にエスプレッソを注ぐと、クレマがきれいに残ります。" },
-      "controls": { "shots": 2, "addIn": "hotWater" }, "parts": { "water": 180, "espresso": 60 }, "onShots": "scale", "media": {"still": "media/drinks/americano/cup.webp", "glass": "media/drinks/americano/glass.webp", "thumb": "media/drinks/americano/thumb.webp", "orbit": {"src": "media/drinks/americano/orbit/##.webp", "frames": 17}}, "cup": "the-cup",
+      "controls": { "shots": 2, "addIn": "hotWater" }, "parts": { "water": 180, "espresso": 60 }, "onShots": "scale", "media": {
+        "still": "media/drinks/americano/cup.webp",
+        "glass": "media/drinks/americano/glass.webp",
+        "thumb": "media/drinks/americano/thumb.webp",
+        "orbit": {
+          "src": "media/drinks/americano/orbit/##.webp",
+          "frames": 17
+        },
+        "clips": [
+          {
+            "src": "media/shared/double.mp4",
+            "poster": "media/shared/double.webp",
+            "caption": {
+              "en": "Pull a double shot",
+              "ja": "ダブルショットを抽出"
+            }
+          },
+          {
+            "src": "media/drinks/americano/clip-2.mp4",
+            "poster": "media/drinks/americano/clip-2.webp",
+            "caption": {
+              "en": "Pour over hot water",
+              "ja": "お湯にエスプレッソを注ぐ"
+            }
+          }
+        ]
+      }, "cup": "the-cup",
       "source": "old app ratio (25/75, 240 ml). That works out to a double shot; the old app said single"
     },
     {
@@ -67,7 +129,33 @@
       "name": { "en": "Espresso Tonic", "ja": "エスプレッソトニック" },
       "line": { "en": "Espresso floated over iced tonic water. Bright, bitter, sparkling.", "ja": "氷とトニックウォーターにエスプレッソを浮かべて。爽やかでほろ苦い一杯。" },
       "tip": { "en": "Poured slowly over ice, the espresso floats on the tonic. Fruity, lightly roasted beans suit it best.", "ja": "氷の上からゆっくり注ぐと層になります。果実味のある浅煎りの豆がよく合います。" },
-      "controls": { "shots": 2, "addIn": "tonic" }, "parts": { "tonic": 120, "espresso": 60 }, "ice": true, "onShots": "fill", "media": {"still": "media/drinks/espresso-tonic/cup.webp", "glass": "media/drinks/espresso-tonic/glass.webp", "thumb": "media/drinks/espresso-tonic/thumb.webp", "orbit": {"src": "media/drinks/espresso-tonic/orbit/##.webp", "frames": 17}}, "cup": "tall-glass",
+      "controls": { "shots": 2, "addIn": "tonic" }, "parts": { "tonic": 120, "espresso": 60 }, "ice": true, "onShots": "fill", "media": {
+        "still": "media/drinks/espresso-tonic/cup.webp",
+        "glass": "media/drinks/espresso-tonic/glass.webp",
+        "thumb": "media/drinks/espresso-tonic/thumb.webp",
+        "orbit": {
+          "src": "media/drinks/espresso-tonic/orbit/##.webp",
+          "frames": 17
+        },
+        "clips": [
+          {
+            "src": "media/shared/double.mp4",
+            "poster": "media/shared/double.webp",
+            "caption": {
+              "en": "Pull a double shot",
+              "ja": "ダブルショットを抽出"
+            }
+          },
+          {
+            "src": "media/drinks/espresso-tonic/clip-2.mp4",
+            "poster": "media/drinks/espresso-tonic/clip-2.webp",
+            "caption": {
+              "en": "Float the espresso",
+              "ja": "エスプレッソを浮かべる"
+            }
+          }
+        ]
+      }, "cup": "tall-glass",
       "source": "new drink, common recipe"
     },
     {
@@ -75,7 +163,33 @@
       "name": { "en": "Macchiato", "ja": "マキアート" },
       "line": { "en": "Espresso marked with a spoonful of milk foam.", "ja": "エスプレッソに、ミルクの泡をスプーン一杯。" },
       "tip": { "en": "Macchiato means marked or stained. The foam softens the first sip and leaves the rest strong.", "ja": "「マキアート」は「染みのついた」という意味。ひと口目がやわらかくなります。" },
-      "controls": { "shots": 1, "milkStop": 0, "texture": "foam" }, "parts": { "espresso": 30, "foam": 15 }, "onShots": "scale", "media": {"still": "media/drinks/macchiato/cup.webp", "glass": "media/drinks/macchiato/glass.webp", "thumb": "media/drinks/macchiato/thumb.webp", "orbit": {"src": "media/drinks/macchiato/orbit/##.webp", "frames": 17}}, "cup": "espresso-cup",
+      "controls": { "shots": 1, "milkStop": 0, "texture": "foam" }, "parts": { "espresso": 30, "foam": 15 }, "onShots": "scale", "media": {
+        "still": "media/drinks/macchiato/cup.webp",
+        "glass": "media/drinks/macchiato/glass.webp",
+        "thumb": "media/drinks/macchiato/thumb.webp",
+        "orbit": {
+          "src": "media/drinks/macchiato/orbit/##.webp",
+          "frames": 17
+        },
+        "clips": [
+          {
+            "src": "media/shared/single.mp4",
+            "poster": "media/shared/single.webp",
+            "caption": {
+              "en": "Pull the shot",
+              "ja": "エスプレッソを抽出"
+            }
+          },
+          {
+            "src": "media/drinks/macchiato/clip-2.mp4",
+            "poster": "media/drinks/macchiato/clip-2.webp",
+            "caption": {
+              "en": "Spoon on a little foam",
+              "ja": "泡をひとさじのせる"
+            }
+          }
+        ]
+      }, "cup": "espresso-cup",
       "source": "new drink, common recipe"
     },
     {
@@ -83,7 +197,33 @@
       "name": { "en": "Cortado", "ja": "コルタード" },
       "line": { "en": "Equal parts espresso and warm milk. Small, smooth, still strong.", "ja": "エスプレッソと温かいミルクを同量で。小さくても、しっかりした味。" },
       "tip": { "en": "Cortado is Spanish for cut. The milk cuts the sharpness of the espresso without hiding it.", "ja": "スペイン語で「切る」。ミルクが苦みや酸味の角をまるくします。" },
-      "controls": { "shots": 1, "milkStop": 1, "texture": "silky" }, "parts": { "espresso": 30, "milk": 30 }, "onShots": "scale", "media": {"still": "media/drinks/cortado/cup.webp", "glass": "media/drinks/cortado/glass.webp", "thumb": "media/drinks/cortado/thumb.webp", "orbit": {"src": "media/drinks/cortado/orbit/##.webp", "frames": 17}}, "cup": "cortado-glass", "source": "old app"
+      "controls": { "shots": 1, "milkStop": 1, "texture": "silky" }, "parts": { "espresso": 30, "milk": 30 }, "onShots": "scale", "media": {
+        "still": "media/drinks/cortado/cup.webp",
+        "glass": "media/drinks/cortado/glass.webp",
+        "thumb": "media/drinks/cortado/thumb.webp",
+        "orbit": {
+          "src": "media/drinks/cortado/orbit/##.webp",
+          "frames": 17
+        },
+        "clips": [
+          {
+            "src": "media/shared/single.mp4",
+            "poster": "media/shared/single.webp",
+            "caption": {
+              "en": "Pull the shot",
+              "ja": "エスプレッソを抽出"
+            }
+          },
+          {
+            "src": "media/drinks/cortado/clip-2.mp4",
+            "poster": "media/drinks/cortado/clip-2.webp",
+            "caption": {
+              "en": "Add warm milk",
+              "ja": "温めたミルクを注ぐ"
+            }
+          }
+        ]
+      }, "cup": "cortado-glass", "source": "old app"
     },
     {
       "id": "flat-white", "group": "milk", "served": false,
@@ -91,14 +231,66 @@
       "shortName": { "en": "Flat White", "ja": "フラット\nホワイト" },
       "line": { "en": "Double shot under a thin, glossy layer of microfoam.", "ja": "ダブルショットに、きめ細かいミルクを薄く重ねて。" },
       "tip": { "en": "From Australia and New Zealand. Stronger than a latte because the cup is smaller and the shot is double.", "ja": "オーストラリア・ニュージーランド生まれ。カップが小さくダブルショットなので、ラテより濃い味わいです。" },
-      "controls": { "shots": 2, "milkStop": 2, "texture": "silky" }, "parts": { "espresso": 60, "milk": 82, "foam": 8 }, "onShots": "fill", "media": {"still": "media/drinks/flat-white/cup.webp", "glass": "media/drinks/flat-white/glass.webp", "thumb": "media/drinks/flat-white/thumb.webp", "orbit": {"src": "media/drinks/flat-white/orbit/##.webp", "frames": 17}}, "cup": "the-cup", "source": "old app"
+      "controls": { "shots": 2, "milkStop": 2, "texture": "silky" }, "parts": { "espresso": 60, "milk": 82, "foam": 8 }, "onShots": "fill", "media": {
+        "still": "media/drinks/flat-white/cup.webp",
+        "glass": "media/drinks/flat-white/glass.webp",
+        "thumb": "media/drinks/flat-white/thumb.webp",
+        "orbit": {
+          "src": "media/drinks/flat-white/orbit/##.webp",
+          "frames": 17
+        },
+        "clips": [
+          {
+            "src": "media/shared/double.mp4",
+            "poster": "media/shared/double.webp",
+            "caption": {
+              "en": "Pull a double shot",
+              "ja": "ダブルショットを抽出"
+            }
+          },
+          {
+            "src": "media/drinks/flat-white/clip-2.mp4",
+            "poster": "media/drinks/flat-white/clip-2.webp",
+            "caption": {
+              "en": "Pour silky milk",
+              "ja": "なめらかなミルクを注ぐ"
+            }
+          }
+        ]
+      }, "cup": "the-cup", "source": "old app"
     },
     {
       "id": "cappuccino", "group": "milk", "served": false,
       "name": { "en": "Cappuccino", "ja": "カプチーノ" },
       "line": { "en": "Espresso, milk and foam in equal thirds. Airy on top, rich below.", "ja": "エスプレッソ、ミルク、泡を3分の1ずつ。上はふんわり、下は濃厚。" },
       "tip": { "en": "Foam is milk stretched with more air. It holds heat in and makes the drink taste sweeter and lighter.", "ja": "空気を多く含ませた泡が、温かさを保ち、軽く甘い口当たりにします。" },
-      "controls": { "shots": 2, "milkStop": 3, "texture": "foam" }, "parts": { "espresso": 60, "milk": 60, "foam": 60 }, "onShots": "fill", "media": {"still": "media/drinks/cappuccino/cup.webp", "glass": "media/drinks/cappuccino/glass.webp", "thumb": "media/drinks/cappuccino/thumb.webp", "orbit": {"src": "media/drinks/cappuccino/orbit/##.webp", "frames": 17}}, "cup": "the-cup",
+      "controls": { "shots": 2, "milkStop": 3, "texture": "foam" }, "parts": { "espresso": 60, "milk": 60, "foam": 60 }, "onShots": "fill", "media": {
+        "still": "media/drinks/cappuccino/cup.webp",
+        "glass": "media/drinks/cappuccino/glass.webp",
+        "thumb": "media/drinks/cappuccino/thumb.webp",
+        "orbit": {
+          "src": "media/drinks/cappuccino/orbit/##.webp",
+          "frames": 17
+        },
+        "clips": [
+          {
+            "src": "media/shared/double.mp4",
+            "poster": "media/shared/double.webp",
+            "caption": {
+              "en": "Pull a double shot",
+              "ja": "ダブルショットを抽出"
+            }
+          },
+          {
+            "src": "media/drinks/cappuccino/clip-2.mp4",
+            "poster": "media/drinks/cappuccino/clip-2.webp",
+            "caption": {
+              "en": "Pour the milk and foam",
+              "ja": "ミルクと泡を注ぐ"
+            }
+          }
+        ]
+      }, "cup": "the-cup",
       "source": "old app thirds, but 180 ml with a double shot. The old app's 240 ml from one shot cannot be equal thirds"
     },
     {
@@ -117,8 +309,8 @@
         },
         "clips": [
           {
-            "src": "media/drinks/latte/clip-1.mp4",
-            "poster": "media/drinks/latte/clip-1.webp",
+            "src": "media/shared/single.mp4",
+            "poster": "media/shared/single.webp",
             "caption": {
               "en": "Pull the shot",
               "ja": "エスプレッソを抽出"
@@ -148,14 +340,74 @@
       "name": { "en": "Mocha", "ja": "カフェモカ" },
       "line": { "en": "Espresso, chocolate and steamed milk. Dessert in a cup.", "ja": "エスプレッソとチョコレート、ミルク。デザートのような一杯。" },
       "tip": { "en": "The hot espresso melts the chocolate first, then the milk goes in, so nothing sinks to the bottom.", "ja": "先に熱いエスプレッソでチョコレートを溶かしてから、ミルクを注ぎます。" },
-      "controls": { "shots": 1, "milkStop": 4, "texture": "silky", "addIn": "chocolate" }, "parts": { "chocolate": 48, "espresso": 36, "milk": 132, "foam": 24 }, "onShots": "fill", "media": {"still": "media/drinks/mocha/cup.webp", "glass": "media/drinks/mocha/glass.webp", "thumb": "media/drinks/mocha/thumb.webp", "orbit": {"src": "media/drinks/mocha/orbit/##.webp", "frames": 17}}, "cup": "the-cup", "source": "old app"
+      "controls": { "shots": 1, "milkStop": 4, "texture": "silky", "addIn": "chocolate" }, "parts": { "chocolate": 48, "espresso": 36, "milk": 132, "foam": 24 }, "onShots": "fill", "media": {
+        "still": "media/drinks/mocha/cup.webp",
+        "glass": "media/drinks/mocha/glass.webp",
+        "thumb": "media/drinks/mocha/thumb.webp",
+        "orbit": {
+          "src": "media/drinks/mocha/orbit/##.webp",
+          "frames": 17
+        },
+        "clips": [
+          {
+            "src": "media/shared/single.mp4",
+            "poster": "media/shared/single.webp",
+            "caption": {
+              "en": "Pull the shot",
+              "ja": "エスプレッソを抽出"
+            }
+          },
+          {
+            "src": "media/drinks/mocha/clip-2.mp4",
+            "poster": "media/drinks/mocha/clip-2.webp",
+            "caption": {
+              "en": "Pour over chocolate",
+              "ja": "チョコレートにミルクを注ぐ"
+            }
+          }
+        ]
+      }, "cup": "the-cup", "source": "old app"
     },
     {
       "id": "pour-over", "group": "brewed", "served": false,
       "name": { "en": "Pour-over", "ja": "ハンドドリップ" },
       "line": { "en": "Hot water poured slowly by hand through fresh grounds. Clean and clear.", "ja": "挽きたての粉に、ゆっくりお湯を注いで。すっきりと澄んだ味。" },
       "tip": { "en": "The first small pour is the bloom. Fresh coffee swells as gas escapes, which lets the rest of the water in evenly.", "ja": "最初の少量の注湯が「蒸らし」。新鮮な粉はガスを出してふくらみ、お湯が均一に通ります。" },
-      "controls": {}, "parts": { "coffee": 240 }, "media": {"still": "media/drinks/pour-over/cup.webp", "glass": "media/drinks/pour-over/glass.webp", "thumb": "media/drinks/pour-over/thumb.webp", "orbit": {"src": "media/drinks/pour-over/orbit/##.webp", "frames": 17}}, "cup": "the-cup", "source": "new drink, common recipe",
+      "controls": {}, "parts": { "coffee": 240 }, "media": {
+        "still": "media/drinks/pour-over/cup.webp",
+        "glass": "media/drinks/pour-over/glass.webp",
+        "thumb": "media/drinks/pour-over/thumb.webp",
+        "orbit": {
+          "src": "media/drinks/pour-over/orbit/##.webp",
+          "frames": 17
+        },
+        "clips": [
+          {
+            "src": "media/drinks/pour-over/clip-1.mp4",
+            "poster": "media/drinks/pour-over/clip-1.webp",
+            "caption": {
+              "en": "Let it bloom",
+              "ja": "蒸らす"
+            }
+          },
+          {
+            "src": "media/drinks/pour-over/clip-2.mp4",
+            "poster": "media/drinks/pour-over/clip-2.webp",
+            "caption": {
+              "en": "Pour in slow circles",
+              "ja": "円を描いて注ぐ"
+            }
+          },
+          {
+            "src": "media/drinks/pour-over/clip-3.mp4",
+            "poster": "media/drinks/pour-over/clip-3.webp",
+            "caption": {
+              "en": "Let it drip",
+              "ja": "ゆっくり落とす"
+            }
+          }
+        ]
+      }, "cup": "the-cup", "source": "new drink, common recipe",
       "brew": {
         "dose": 15,
         "ratio": { "min": 13, "max": 19, "step": 0.5, "default": 16 },
@@ -169,7 +421,33 @@
       "name": { "en": "AeroPress", "ja": "エアロプレス" },
       "line": { "en": "Steeped, then pressed by hand. Rich, sweet and quick.", "ja": "浸してから、手で押し出す。コクと甘みのある一杯が短時間で。" },
       "tip": { "en": "Press slowly and stop when it hisses. That last squeeze of air and water is where the bitterness is.", "ja": "ゆっくり押して、シューッと音がしたら止めるのがコツ。最後まで押すと苦みが出ます。" },
-      "controls": {}, "parts": { "coffee": 200 }, "media": {"still": "media/drinks/aeropress/cup.webp", "glass": "media/drinks/aeropress/glass.webp", "thumb": "media/drinks/aeropress/thumb.webp", "orbit": {"src": "media/drinks/aeropress/orbit/##.webp", "frames": 17}}, "cup": "tumbler", "source": "new drink, common recipe",
+      "controls": {}, "parts": { "coffee": 200 }, "media": {
+        "still": "media/drinks/aeropress/cup.webp",
+        "glass": "media/drinks/aeropress/glass.webp",
+        "thumb": "media/drinks/aeropress/thumb.webp",
+        "orbit": {
+          "src": "media/drinks/aeropress/orbit/##.webp",
+          "frames": 17
+        },
+        "clips": [
+          {
+            "src": "media/drinks/aeropress/clip-1.mp4",
+            "poster": "media/drinks/aeropress/clip-1.webp",
+            "caption": {
+              "en": "Pour and stir",
+              "ja": "お湯を注いで混ぜる"
+            }
+          },
+          {
+            "src": "media/drinks/aeropress/clip-2.mp4",
+            "poster": "media/drinks/aeropress/clip-2.webp",
+            "caption": {
+              "en": "Press slowly",
+              "ja": "ゆっくり押し出す"
+            }
+          }
+        ]
+      }, "cup": "tumbler", "source": "new drink, common recipe",
       "brew": {
         "dose": 15,
         "ratio": { "min": 10, "max": 17, "step": 0.5, "default": 13.5 },
