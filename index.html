@@ -24,12 +24,15 @@
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
-  <main class="app" id="app" data-view="drinks" aria-busy="true">
+  <main class="app" id="app" data-view="drinks" data-side="simple" aria-busy="true">
 
     <!-- Secondary header shown on Taste & Beans and Café views -->
     <header class="page-bar" id="pageBar">
       <p class="brand"><span class="logo" id="logoSub"></span> <span class="brand-sub" id="appTitleSub"></span></p>
-      <button class="lang lang-dark" id="langBtnSub" type="button"></button>
+      <div class="top-controls">
+        <div class="side-switch side-switch-dark" id="sideSwitchSub" role="group"></div>
+        <button class="lang lang-dark" id="langBtnSub" type="button"></button>
+      </div>
     </header>
 
     <!-- Photographic café stage (Drinks view) -->
@@ -46,7 +49,10 @@
 
       <header class="topbar">
         <p class="brand"><span class="logo" id="logo"></span> <span id="appTitle"></span></p>
-        <button class="lang" id="langBtn" type="button"></button>
+        <div class="top-controls">
+          <div class="side-switch" id="sideSwitch" role="group"></div>
+          <button class="lang" id="langBtn" type="button"></button>
+        </div>
       </header>
 
       <div class="drink-title" aria-live="polite">
@@ -67,10 +73,14 @@
       <!-- Desktop top navigation -->
       <nav class="desk-nav" id="deskNav" aria-label="Main"></nav>
 
+      <!-- Gentle auto-switch / link notice -->
+      <p class="side-notice" id="sideNotice" role="status" hidden></p>
+
       <!-- VIEW 1: DRINKS -->
       <div class="view-pane" id="viewDrinks">
-        <div class="scope-bar" id="scopeBar" role="tablist"></div>
+        <div class="scope-bar" id="scopeBar" role="tablist" hidden></div>
         <div class="doors" id="doors" role="tablist" hidden></div>
+        <p class="guide-legend" id="guideLegend" hidden></p>
         <div class="tiles" id="tiles" role="tabpanel"></div>
 
         <!-- Simple base: taste + visual inside + sliders -->
@@ -88,33 +98,27 @@
           <section class="controls" id="controls"></section>
         </section>
 
-        <div class="expert-bar">
-          <button class="expert-toggle" id="expertBtn" type="button" role="switch" aria-checked="false">
-            <span class="expert-copy">
-              <strong id="expertTitle"></strong>
-              <span id="expertHint"></span>
-            </span>
-            <i class="switch" aria-hidden="true"></i>
-          </button>
-        </div>
-
-        <!-- Expert mode: logically organized deep dive -->
+        <!-- Expert side: cleanly structured deep dive -->
         <div class="expert-drawer" id="expertDrawer" aria-hidden="true">
           <div class="expert-inner">
             <section class="expert-card" id="expertControlsCard" hidden>
               <h3 class="section-eyebrow" id="expertControlsTitle"></h3>
               <div class="controls" id="expertControls"></div>
             </section>
+            <section class="expert-card" id="expertBrewCard" hidden></section>
             <section class="expert-card" id="inside"></section>
             <section class="expert-card expert-tip-card">
               <p class="tip" id="tip"></p>
             </section>
-            <button class="lab-jump" id="labJump" type="button"></button>
+            <div class="expert-jumps">
+              <button class="lab-jump" id="beansJump" type="button"></button>
+              <button class="lab-jump" id="labJump" type="button"></button>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- VIEW 2: TASTE & BEANS -->
+      <!-- VIEW 2: TASTE & BEANS (Expert side) -->
       <div class="view-pane" id="viewTaste" hidden>
         <header class="editorial-head">
           <h2 class="editorial-title" id="tasteHead"></h2>
@@ -131,9 +135,20 @@
         <section class="cafe-guide" id="cafeGuide"></section>
       </div>
 
+      <!-- Gentle inline Google review card (shown after 3+ taps and 30s, never interrupts video) -->
+      <aside class="review-card" id="reviewCard" hidden>
+        <div class="review-copy">
+          <strong id="reviewTitle"></strong>
+          <p id="reviewText"></p>
+        </div>
+        <div class="review-actions">
+          <a class="review-go" id="reviewGo" target="_blank" rel="noopener"></a>
+          <button class="review-later" id="reviewLater" type="button"></button>
+        </div>
+      </aside>
+
       <footer class="footer" id="footer">
         <p class="story" id="story"></p>
-        <div class="links" id="links"></div>
         <p class="credit" id="credit"></p>
       </footer>
     </div>

@@ -121,7 +121,17 @@
           "src": "media/drinks/espresso/orbit/##.webp",
           "frames": 17
         },
-        "clips": [
+        "cupClips": [
+          {
+            "src": "media/drinks/espresso/clip-1.mp4",
+            "poster": "media/drinks/espresso/clip-1.webp",
+            "caption": {
+              "en": "Pull the shot",
+              "ja": "エスプレッソを抽出"
+            }
+          }
+        ],
+        "glassClips": [
           {
             "src": "media/drinks/espresso/clip-1.mp4",
             "poster": "media/drinks/espresso/clip-1.webp",
@@ -142,7 +152,8 @@
       "serving": [
         "hotOnly",
         "dineIn"
-      ]
+      ],
+      "side": "both"
     },
     {
       "id": "doppio",
@@ -174,7 +185,17 @@
           "src": "media/drinks/doppio/orbit/##.webp",
           "frames": 17
         },
-        "clips": [
+        "cupClips": [
+          {
+            "src": "media/drinks/doppio/clip-1.mp4",
+            "poster": "media/drinks/doppio/clip-1.webp",
+            "caption": {
+              "en": "Pull a double shot",
+              "ja": "ダブルショットを抽出"
+            }
+          }
+        ],
+        "glassClips": [
           {
             "src": "media/drinks/doppio/clip-1.mp4",
             "poster": "media/drinks/doppio/clip-1.webp",
@@ -191,7 +212,8 @@
         "coffee": 5,
         "milk": 0,
         "sweet": 1
-      }
+      },
+      "side": "expert"
     },
     {
       "id": "americano",
@@ -226,7 +248,25 @@
           "src": "media/drinks/americano/orbit/##.webp",
           "frames": 17
         },
-        "clips": [
+        "cupClips": [
+          {
+            "src": "media/shared/cup-double.mp4",
+            "poster": "media/shared/cup-double.webp",
+            "caption": {
+              "en": "Pull a double shot",
+              "ja": "ダブルショットを抽出"
+            }
+          },
+          {
+            "src": "media/drinks/americano/cup-2.mp4",
+            "poster": "media/drinks/americano/cup-2.webp",
+            "caption": {
+              "en": "Pour hot water into the espresso",
+              "ja": "エスプレッソにお湯を注ぐ"
+            }
+          }
+        ],
+        "glassClips": [
           {
             "src": "media/shared/double.mp4",
             "poster": "media/shared/double.webp",
@@ -239,14 +279,14 @@
             "src": "media/drinks/americano/clip-2.mp4",
             "poster": "media/drinks/americano/clip-2.webp",
             "caption": {
-              "en": "Pour over hot water",
-              "ja": "お湯にエスプレッソを注ぐ"
+              "en": "Pour hot water into the espresso",
+              "ja": "エスプレッソにお湯を注ぐ"
             }
           }
         ]
       },
       "cup": "the-cup",
-      "source": "old app ratio (25/75, 240 ml). That works out to a double shot; the old app said single",
+      "source": "old app ratio (25/75, 240 ml) — owner to confirm single vs double",
       "profile": {
         "coffee": 3,
         "milk": 0,
@@ -254,7 +294,8 @@
       },
       "serving": [
         "hotOrIced"
-      ]
+      ],
+      "side": "both"
     },
     {
       "id": "espresso-tonic",
@@ -290,21 +331,39 @@
           "src": "media/drinks/espresso-tonic/orbit/##.webp",
           "frames": 17
         },
-        "clips": [
+        "cupClips": [
           {
-            "src": "media/shared/double.mp4",
-            "poster": "media/shared/double.webp",
+            "src": "media/drinks/espresso-tonic/clip-1.mp4",
+            "poster": "media/drinks/espresso-tonic/clip-1.webp",
             "caption": {
-              "en": "Pull a double shot",
-              "ja": "ダブルショットを抽出"
+              "en": "Pull espresso into the pitcher",
+              "ja": "ピッチャーにエスプレッソを抽出"
             }
           },
           {
             "src": "media/drinks/espresso-tonic/clip-2.mp4",
             "poster": "media/drinks/espresso-tonic/clip-2.webp",
             "caption": {
-              "en": "Float the espresso",
-              "ja": "エスプレッソを浮かべる"
+              "en": "Float the espresso over iced tonic",
+              "ja": "氷入りのトニックにエスプレッソを浮かべる"
+            }
+          }
+        ],
+        "glassClips": [
+          {
+            "src": "media/drinks/espresso-tonic/clip-1.mp4",
+            "poster": "media/drinks/espresso-tonic/clip-1.webp",
+            "caption": {
+              "en": "Pull espresso into the pitcher",
+              "ja": "ピッチャーにエスプレッソを抽出"
+            }
+          },
+          {
+            "src": "media/drinks/espresso-tonic/clip-2.mp4",
+            "poster": "media/drinks/espresso-tonic/clip-2.webp",
+            "caption": {
+              "en": "Float the espresso over iced tonic",
+              "ja": "氷入りのトニックにエスプレッソを浮かべる"
             }
           }
         ]
@@ -318,7 +377,8 @@
       },
       "serving": [
         "iced"
-      ]
+      ],
+      "side": "both"
     },
     {
       "id": "macchiato",
@@ -354,7 +414,25 @@
           "src": "media/drinks/macchiato/orbit/##.webp",
           "frames": 17
         },
-        "clips": [
+        "cupClips": [
+          {
+            "src": "media/drinks/espresso/clip-1.mp4",
+            "poster": "media/drinks/espresso/clip-1.webp",
+            "caption": {
+              "en": "Pull the shot",
+              "ja": "エスプレッソを抽出"
+            }
+          },
+          {
+            "src": "media/drinks/macchiato/clip-2.mp4",
+            "poster": "media/drinks/macchiato/clip-2.webp",
+            "caption": {
+              "en": "Spoon on a little foam",
+              "ja": "泡をひとさじのせる"
+            }
+          }
+        ],
+        "glassClips": [
           {
             "src": "media/drinks/espresso/clip-1.mp4",
             "poster": "media/drinks/espresso/clip-1.webp",
@@ -379,7 +457,8 @@
         "coffee": 5,
         "milk": 1,
         "sweet": 1
-      }
+      },
+      "side": "expert"
     },
     {
       "id": "cortado",
@@ -403,8 +482,8 @@
         "texture": "silky"
       },
       "parts": {
-        "espresso": 30,
-        "milk": 30
+        "milk": 30,
+        "espresso": 30
       },
       "onShots": "scale",
       "media": {
@@ -415,35 +494,45 @@
           "src": "media/drinks/cortado/orbit/##.webp",
           "frames": 17
         },
-        "clips": [
+        "cupClips": [
           {
-            "src": "media/shared/single.mp4",
-            "poster": "media/shared/single.webp",
+            "src": "media/drinks/cortado/clip-1.mp4",
+            "poster": "media/drinks/cortado/clip-1.webp",
             "caption": {
-              "en": "Pull the shot",
-              "ja": "エスプレッソを抽出"
+              "en": "Pull espresso into the small glass",
+              "ja": "小さなグラスにエスプレッソを抽出"
             }
           },
           {
             "src": "media/drinks/cortado/clip-2.mp4",
             "poster": "media/drinks/cortado/clip-2.webp",
             "caption": {
-              "en": "Add warm milk",
-              "ja": "温めたミルクを注ぐ"
+              "en": "Pour warm milk and finish with a heart",
+              "ja": "温めたミルクを注ぎ、ハートを描く"
+            }
+          }
+        ],
+        "glassClips": [
+          {
+            "src": "media/drinks/cortado/clip-1.mp4",
+            "poster": "media/drinks/cortado/clip-1.webp",
+            "caption": {
+              "en": "Pull espresso into the small glass",
+              "ja": "小さなグラスにエスプレッソを抽出"
             }
           },
           {
-            "src": "media/drinks/cortado/clip-3.mp4",
-            "poster": "media/drinks/cortado/clip-3.webp",
+            "src": "media/drinks/cortado/clip-2.mp4",
+            "poster": "media/drinks/cortado/clip-2.webp",
             "caption": {
-              "en": "Finish with a heart",
-              "ja": "ハートを描いて仕上げ"
+              "en": "Pour warm milk and finish with a heart",
+              "ja": "温めたミルクを注ぎ、ハートを描く"
             }
           }
         ]
       },
       "cup": "cortado-glass",
-      "source": "old app",
+      "source": "old app — owner to confirm (single 60 ml vs specialty double 120 ml)",
       "profile": {
         "coffee": 4,
         "milk": 2,
@@ -452,7 +541,8 @@
       "serving": [
         "hotOnly",
         "dineIn"
-      ]
+      ],
+      "side": "both"
     },
     {
       "id": "flat-white",
@@ -480,8 +570,8 @@
         "texture": "silky"
       },
       "parts": {
-        "espresso": 60,
         "milk": 82,
+        "espresso": 60,
         "foam": 8
       },
       "onShots": "fill",
@@ -493,7 +583,25 @@
           "src": "media/drinks/flat-white/orbit/##.webp",
           "frames": 17
         },
-        "clips": [
+        "cupClips": [
+          {
+            "src": "media/shared/cup-double.mp4",
+            "poster": "media/shared/cup-double.webp",
+            "caption": {
+              "en": "Pull a double shot",
+              "ja": "ダブルショットを抽出"
+            }
+          },
+          {
+            "src": "media/drinks/flat-white/cup-2.mp4",
+            "poster": "media/drinks/flat-white/cup-2.webp",
+            "caption": {
+              "en": "Pour silky milk and draw a swan",
+              "ja": "きめ細かなミルクを注ぎ、スワンを描く"
+            }
+          }
+        ],
+        "glassClips": [
           {
             "src": "media/shared/double.mp4",
             "poster": "media/shared/double.webp",
@@ -506,16 +614,8 @@
             "src": "media/drinks/flat-white/clip-2.mp4",
             "poster": "media/drinks/flat-white/clip-2.webp",
             "caption": {
-              "en": "Pour silky milk",
-              "ja": "なめらかなミルクを注ぐ"
-            }
-          },
-          {
-            "src": "media/drinks/flat-white/clip-3.mp4",
-            "poster": "media/drinks/flat-white/clip-3.webp",
-            "caption": {
-              "en": "Pour the swan art",
-              "ja": "スワンのラテアート"
+              "en": "Pour silky steamed milk",
+              "ja": "なめらかなスチームミルクを注ぐ"
             }
           }
         ]
@@ -526,7 +626,8 @@
         "coffee": 4,
         "milk": 3,
         "sweet": 2
-      }
+      },
+      "side": "expert"
     },
     {
       "id": "cappuccino",
@@ -550,11 +651,11 @@
         "texture": "foam"
       },
       "parts": {
-        "espresso": 60,
         "milk": 60,
+        "espresso": 60,
         "foam": 60
       },
-      "onShots": "fill",
+      "onShots": "scale",
       "media": {
         "still": "media/drinks/cappuccino/cup.webp",
         "glass": "media/drinks/cappuccino/glass.webp",
@@ -563,7 +664,25 @@
           "src": "media/drinks/cappuccino/orbit/##.webp",
           "frames": 17
         },
-        "clips": [
+        "cupClips": [
+          {
+            "src": "media/shared/cup-double.mp4",
+            "poster": "media/shared/cup-double.webp",
+            "caption": {
+              "en": "Pull a double shot",
+              "ja": "ダブルショットを抽出"
+            }
+          },
+          {
+            "src": "media/drinks/cappuccino/cup-2.mp4",
+            "poster": "media/drinks/cappuccino/cup-2.webp",
+            "caption": {
+              "en": "Pour milk and build a dome of foam",
+              "ja": "ミルクを注ぎ、ふんわりと泡を盛る"
+            }
+          }
+        ],
+        "glassClips": [
           {
             "src": "media/shared/double.mp4",
             "poster": "media/shared/double.webp",
@@ -576,27 +695,20 @@
             "src": "media/drinks/cappuccino/clip-2.mp4",
             "poster": "media/drinks/cappuccino/clip-2.webp",
             "caption": {
-              "en": "Pour the milk and foam",
+              "en": "Pour milk and foam",
               "ja": "ミルクと泡を注ぐ"
-            }
-          },
-          {
-            "src": "media/drinks/cappuccino/clip-3.mp4",
-            "poster": "media/drinks/cappuccino/clip-3.webp",
-            "caption": {
-              "en": "Top with airy foam",
-              "ja": "ふわふわの泡で仕上げ"
             }
           }
         ]
       },
       "cup": "the-cup",
-      "source": "old app thirds, but 180 ml with a double shot. The old app's 240 ml from one shot cannot be equal thirds",
+      "source": "owner to confirm (equal thirds: Double 180 ml or Single 90 ml)",
       "profile": {
         "coffee": 3,
         "milk": 3,
         "sweet": 2
-      }
+      },
+      "side": "expert"
     },
     {
       "id": "latte",
@@ -620,13 +732,13 @@
         "texture": "silky"
       },
       "parts": {
-        "espresso": 36,
-        "milk": 180,
+        "milk": 186,
+        "espresso": 30,
         "foam": 24
       },
       "onShots": "fill",
       "cup": "the-cup",
-      "source": "old app",
+      "source": "owner to confirm (Single 30 ml espresso, 186 ml milk, 24 ml foam = 240 ml)",
       "media": {
         "still": "media/drinks/latte/cup.webp",
         "glass": "media/drinks/latte/glass.webp",
@@ -635,29 +747,39 @@
           "src": "media/drinks/latte/orbit/##.webp",
           "frames": 17
         },
-        "clips": [
+        "cupClips": [
+          {
+            "src": "media/shared/cup-single.mp4",
+            "poster": "media/shared/cup-single.webp",
+            "caption": {
+              "en": "Pull a single shot",
+              "ja": "シングルショットを抽出"
+            }
+          },
+          {
+            "src": "media/drinks/latte/cup-2.mp4",
+            "poster": "media/drinks/latte/cup-2.webp",
+            "caption": {
+              "en": "Pour steamed milk and draw a heart",
+              "ja": "スチームミルクを注ぎ、ハートを描く"
+            }
+          }
+        ],
+        "glassClips": [
           {
             "src": "media/shared/single.mp4",
             "poster": "media/shared/single.webp",
             "caption": {
-              "en": "Pull the shot",
-              "ja": "エスプレッソを抽出"
+              "en": "Pull a single shot",
+              "ja": "シングルショットを抽出"
             }
           },
           {
             "src": "media/drinks/latte/clip-2.mp4",
             "poster": "media/drinks/latte/clip-2.webp",
             "caption": {
-              "en": "Pour the steamed milk",
-              "ja": "スチームミルクを注ぐ"
-            }
-          },
-          {
-            "src": "media/drinks/latte/clip-3.mp4",
-            "poster": "media/drinks/latte/clip-3.webp",
-            "caption": {
-              "en": "Pour the latte art",
-              "ja": "ラテアートを描く"
+              "en": "Pour silky steamed milk",
+              "ja": "なめらかなスチームミルクを注ぐ"
             }
           }
         ]
@@ -670,7 +792,8 @@
       "serving": [
         "hotOrIced",
         "oatMilk"
-      ]
+      ],
+      "side": "both"
     },
     {
       "id": "mocha",
@@ -696,8 +819,8 @@
       },
       "parts": {
         "chocolate": 48,
-        "espresso": 36,
-        "milk": 132,
+        "milk": 138,
+        "espresso": 30,
         "foam": 24
       },
       "onShots": "fill",
@@ -709,35 +832,53 @@
           "src": "media/drinks/mocha/orbit/##.webp",
           "frames": 17
         },
-        "clips": [
+        "cupClips": [
+          {
+            "src": "media/drinks/mocha/cup-1.mp4",
+            "poster": "media/drinks/mocha/cup-1.webp",
+            "caption": {
+              "en": "Pull espresso over chocolate",
+              "ja": "チョコレートの上にエスプレッソを抽出"
+            }
+          },
+          {
+            "src": "media/drinks/mocha/cup-2.mp4",
+            "poster": "media/drinks/mocha/cup-2.webp",
+            "caption": {
+              "en": "Pour steamed milk",
+              "ja": "スチームミルクを注ぐ"
+            }
+          },
+          {
+            "src": "media/drinks/mocha/cup-3.mp4",
+            "poster": "media/drinks/mocha/cup-3.webp",
+            "caption": {
+              "en": "Drizzle chocolate and trace the pattern",
+              "ja": "チョコレートをかけて模様を描く"
+            }
+          }
+        ],
+        "glassClips": [
           {
             "src": "media/drinks/mocha/clip-1.mp4",
             "poster": "media/drinks/mocha/clip-1.webp",
             "caption": {
-              "en": "Melt chocolate with espresso",
-              "ja": "エスプレッソでチョコを溶かす"
+              "en": "Pull espresso over chocolate",
+              "ja": "チョコレートの上にエスプレッソを抽出"
             }
           },
           {
             "src": "media/drinks/mocha/clip-2.mp4",
             "poster": "media/drinks/mocha/clip-2.webp",
             "caption": {
-              "en": "Pour over chocolate",
-              "ja": "チョコレートにミルクを注ぐ"
-            }
-          },
-          {
-            "src": "media/drinks/mocha/clip-3.mp4",
-            "poster": "media/drinks/mocha/clip-3.webp",
-            "caption": {
-              "en": "Finish with chocolate art",
-              "ja": "チョコアートで仕上げ"
+              "en": "Layer the steamed milk",
+              "ja": "スチームミルクを重ねる"
             }
           }
         ]
       },
       "cup": "the-cup",
-      "source": "old app",
+      "source": "owner to confirm (Single 30 ml espresso, 48 ml chocolate, 138 ml milk, 24 ml foam = 240 ml)",
       "profile": {
         "coffee": 2,
         "milk": 4,
@@ -746,12 +887,13 @@
       "serving": [
         "hotOrIced",
         "oatMilk"
-      ]
+      ],
+      "side": "both"
     },
     {
       "id": "pour-over",
       "group": "brewed",
-      "served": false,
+      "served": true,
       "name": {
         "en": "Pour-over",
         "ja": "ハンドドリップ"
@@ -766,7 +908,7 @@
       },
       "controls": {},
       "parts": {
-        "coffee": 240
+        "coffee": 210
       },
       "media": {
         "still": "media/drinks/pour-over/cup.webp",
@@ -776,7 +918,33 @@
           "src": "media/drinks/pour-over/orbit/##.webp",
           "frames": 17
         },
-        "clips": [
+        "cupClips": [
+          {
+            "src": "media/drinks/pour-over/clip-1.mp4",
+            "poster": "media/drinks/pour-over/clip-1.webp",
+            "caption": {
+              "en": "Let it bloom",
+              "ja": "蒸らす"
+            }
+          },
+          {
+            "src": "media/drinks/pour-over/clip-2.mp4",
+            "poster": "media/drinks/pour-over/clip-2.webp",
+            "caption": {
+              "en": "Pour in slow circles",
+              "ja": "円を描いて注ぐ"
+            }
+          },
+          {
+            "src": "media/drinks/pour-over/clip-3.mp4",
+            "poster": "media/drinks/pour-over/clip-3.webp",
+            "caption": {
+              "en": "Let it drip",
+              "ja": "ゆっくり落とす"
+            }
+          }
+        ],
+        "glassClips": [
           {
             "src": "media/drinks/pour-over/clip-1.mp4",
             "poster": "media/drinks/pour-over/clip-1.webp",
@@ -804,7 +972,7 @@
         ]
       },
       "cup": "the-cup",
-      "source": "new drink, common recipe",
+      "source": "owner to confirm (15 g at 1:16 = 240 ml water, ~210 ml in the cup after grounds absorb ~2x weight)",
       "brew": {
         "dose": 15,
         "ratio": {
@@ -836,7 +1004,11 @@
         "coffee": 3,
         "milk": 0,
         "sweet": 2
-      }
+      },
+      "serving": [
+        "hotOrIced"
+      ],
+      "side": "both"
     }
   ],
   "beans": [
@@ -874,7 +1046,16 @@
       "badge": {
         "en": "Most popular",
         "ja": "人気 No.1"
-      }
+      },
+      "region": "Hama Kebele",
+      "producer": null,
+      "altitude": null,
+      "variety": null,
+      "brewWith": [
+        "pour-over"
+      ],
+      "ownerConfirmed": false,
+      "badgeUnconfirmed": true
     },
     {
       "id": "ethiopia-shantawene",
@@ -914,7 +1095,15 @@
       "badge": {
         "en": "Light roast",
         "ja": "当店初の浅煎り"
-      }
+      },
+      "region": "Shantawene",
+      "producer": "Nigussie Gemeda",
+      "altitude": null,
+      "variety": null,
+      "brewWith": [
+        "pour-over"
+      ],
+      "ownerConfirmed": false
     },
     {
       "id": "ethiopia-anasora",
@@ -950,7 +1139,15 @@
       "vibes": [
         "fruity",
         "rich"
-      ]
+      ],
+      "region": "Anasora",
+      "producer": null,
+      "altitude": null,
+      "variety": null,
+      "brewWith": [
+        "pour-over"
+      ],
+      "ownerConfirmed": false
     },
     {
       "id": "china-dehong",
@@ -986,7 +1183,15 @@
       "vibes": [
         "sweet",
         "fruity"
-      ]
+      ],
+      "region": "Dehong",
+      "producer": "Yuan Yi Yuan",
+      "altitude": null,
+      "variety": null,
+      "brewWith": [
+        "pour-over"
+      ],
+      "ownerConfirmed": false
     },
     {
       "id": "mexico-santa-teresa",
@@ -1019,7 +1224,16 @@
       },
       "vibes": [
         "rich"
-      ]
+      ],
+      "region": "Chiapas",
+      "producer": "Finca Santa Teresa",
+      "altitude": null,
+      "variety": null,
+      "brewWith": [
+        "pour-over",
+        "espresso"
+      ],
+      "ownerConfirmed": false
     },
     {
       "id": "png-colbran",
@@ -1051,12 +1265,20 @@
       },
       "vibes": [
         "rich"
-      ]
+      ],
+      "region": "Colbran A",
+      "producer": null,
+      "altitude": null,
+      "variety": "Arusha",
+      "brewWith": [
+        "pour-over"
+      ],
+      "ownerConfirmed": false
     }
   ],
   "credit": {
     "en": "Made with ☕ for the;kokubo",
-    "ja": "Made with ☕ for the;kokubo"
+    "ja": "the;kokubo のために ☕ を込めて"
   },
   "store": {
     "headline": {
@@ -1126,24 +1348,49 @@
       },
       {
         "title": {
-          "en": "Tea Lattes & Seasonal Specials",
-          "ja": "お茶ラテ・季節限定ドリンク"
+          "en": "Matcha, Hojicha & Cold Brew",
+          "ja": "抹茶・ほうじ茶ラテ＆水出しコーヒー"
         },
         "text": {
-          "en": "Organic Matcha Latte, Koshu Nanbu Hojicha Latte, Cold Brew, and rotating citrus espresso creations.",
-          "ja": "有機抹茶ラテ、甲州南部ほうじ茶ラテ、水出しコーヒーや季節の柑橘アレンジも。"
+          "en": "Organic Miyazaki Matcha Latte, Koshu Nanbu Hojicha Latte, slow-steeped Cold Brew, and Lemonade.",
+          "ja": "宮崎県西都市産の有機抹茶ラテ、甲州南部ほうじ茶ラテ、水出しコーヒーやレモネードも。"
         }
       },
       {
         "title": {
-          "en": "Morning Espresso Hour & House Bakes",
-          "ja": "朝のエスプレッソ＆自家製焼き菓子"
+          "en": "Seasonal Specials, Morning Espresso Hour & Bakes",
+          "ja": "季節限定・朝のエスプレッソ＆自家製焼き菓子"
         },
         "text": {
-          "en": "Warm banana bread with homemade salted caramel, crisp canelé, Australian lamington, plus take-home drip bags and beans.",
-          "ja": "自家製塩キャラメルのバナナブレッドやカヌレ、ラミントン。おうち用のドリップバッグや豆の販売もあります。"
-        }
+          "en": "Rotating citrus espresso creations, Morning Espresso Hour (9:00–11:00), warm banana bread with salted caramel, canelé, lamington, and take-home drip bags.",
+          "ja": "季節の柑橘アレンジ、朝のエスプレッソアワー、自家製塩キャラメルのバナナブレッドやカヌレ、おうち用ドリップバッグも。"
+        },
+        "unconfirmed": true
       }
-    ]
+    ],
+    "address": {
+      "en": "Kokubo, Kofu, Yamanashi",
+      "ja": "山梨県甲府市国母"
+    },
+    "hours": {
+      "en": "Last order: Weekdays 17:30 · Sat, Sun & Holidays 18:30 (check Instagram for current hours)",
+      "ja": "ラストオーダー：平日 17:30 ・ 土日祝 18:30（最新営業時間はInstagramをご確認ください）"
+    }
+  },
+  "sides": {
+    "default": "simple",
+    "simple": {
+      "views": [
+        "drinks",
+        "cafe"
+      ]
+    },
+    "expert": {
+      "views": [
+        "drinks",
+        "taste",
+        "cafe"
+      ]
+    }
   }
 }

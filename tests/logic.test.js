@@ -30,13 +30,18 @@ for (const file of files) {
         assert.deepEqual([t.x, t.y], ['balanced', 'medium'], `${d.id} defaults should taste balanced`);
       }
     }
-    c.beans.forEach((b) => ['origin', 'process', 'notes', 'text'].forEach((k) => hasText(b[k], `${b.id}.${k}`)));
+    assert.ok(c.sides?.default && ['simple', 'expert'].includes(c.sides.default), `${file}: sides.default missing`);
+    assert.ok(Array.isArray(c.sides?.simple?.views) && Array.isArray(c.sides?.expert?.views), `${file}: sides views missing`);
+    c.beans.forEach((b) => {
+      ['origin', 'process', 'notes', 'text'].forEach((k) => hasText(b[k], `${b.id}.${k}`));
+      assert.ok('region' in b && 'producer' in b && 'altitude' in b && 'variety' in b && Array.isArray(b.brewWith), `${b.id}: structured bean fields missing`);
+    });
   });
 }
 
-test('the eleven active drinks, and only the printed menu is marked as served', () => {
+test('the eleven active drinks, and served drinks include pour-over', () => {
   assert.equal(cafe.drinks.length, 11);
-  assert.deepEqual(cafe.drinks.filter((d) => d.served).map((d) => d.id), ['espresso', 'americano', 'espresso-tonic', 'cortado', 'latte', 'mocha']);
+  assert.deepEqual(cafe.drinks.filter((d) => d.served).map((d) => d.id), ['espresso', 'americano', 'espresso-tonic', 'cortado', 'latte', 'mocha', 'pour-over']);
 });
 
 test('espresso controls land on real drinks', () => {
@@ -86,8 +91,10 @@ test('no sequence of controls can reach a broken state', () => {
 
 test('shots change the amounts sensibly', () => {
   const ml = (id, n) => L.amounts(L.byId(cafe, id), n);
-  assert.deepEqual(ml('latte', 2), { espresso: 72, milk: 144, foam: 24 }, 'same cup, less milk');
-  assert.deepEqual(ml('cortado', 2), { espresso: 60, milk: 60 });
+  assert.deepEqual(ml('latte', 2), { milk: 156, espresso: 60, foam: 24 }, 'same cup, less milk');
+  assert.deepEqual(ml('mocha', 1), { chocolate: 48, milk: 138, espresso: 30, foam: 24 }, 'consistent 30 ml single');
+  assert.deepEqual(ml('cappuccino', 1), { milk: 30, espresso: 30, foam: 30 }, 'equal thirds on single too');
+  assert.deepEqual(ml('cortado', 2), { milk: 60, espresso: 60 });
   assert.deepEqual(ml('americano', 1), { water: 90, espresso: 30 });
   assert.equal(L.total(ml('flat-white', 1)), 150);
 });
@@ -118,4 +125,13 @@ test('only safe café names are loaded', () => {
   assert.equal(L.cafeFile(''), 'cafe.json');
   assert.equal(L.cafeFile('?cafe=example'), 'cafes/example.json');
   for (const bad of ['../secret', 'https://x.y/z', 'a/b', 'A', '']) assert.equal(L.cafeFile(`?cafe=${encodeURIComponent(bad)}`), 'cafe.json');
+});
+
+test('deep links resolve served, expert, taste, and invalid hashes cleanly', () => {
+  assert.deepEqual(L.resolveHash(cafe, '#latte'), { view: 'drinks', drink: 'latte', scope: 'menu', side: null, valid: true, canonical: '#latte' });
+  assert.deepEqual(L.resolveHash(cafe, '#doppio'), { view: 'drinks', drink: 'doppio', scope: 'guide', side: 'expert', valid: true, canonical: '#doppio' });
+  assert.deepEqual(L.resolveHash(cafe, '#nonsense-drink'), { view: 'drinks', drink: 'latte', scope: 'menu', valid: false, canonical: '#latte' });
+  assert.deepEqual(L.resolveHash(cafe, '#taste/lab'), { view: 'taste', tasteTab: 'lab', valid: true, canonical: '#taste/lab' });
+  assert.deepEqual(L.resolveHash(cafe, '#taste/nonsense'), { view: 'taste', tasteTab: 'beans', valid: false, canonical: '#taste/beans' });
+  assert.deepEqual(L.resolveHash(cafe, '#cafe'), { view: 'cafe', valid: true, canonical: '#cafe' });
 });

@@ -20,13 +20,14 @@ export class Stage {
     this.videos = [...root.querySelectorAll('video')];
     this.labels = root.querySelector('[data-labels]');
     this.view = 'cup';
+    this.shots = null;
     this.playing = false;
     this.step = -1;
     this.watched = false;
     this.run = 0;
     this.target = { x: 0, y: 0 };
     this.now = { x: 0, y: 0 };
-    this.motionOn = !still.matches;
+    this.motionOn = false; // initialized cleanly by setMotionPref() so reload respects OFF
     this.suspended = false;
     this.tilt = 'off'; // 'off' | 'on' | 'denied'
     this.tiltAsked = false;
@@ -58,11 +59,11 @@ export class Stage {
   }
 
   /** Put a drink on the counter. */
-  show(drink, { parts, words, view = 'cup' }) {
+  show(drink, { parts, words, view = 'cup', shots = null }) {
     const same = this.drink?.id === drink.id && this.view === view;
     if (!same || this.playing) this.stop();
     if (this.drink?.id !== drink.id) this.watched = false;
-    Object.assign(this, { drink, parts, words, view });
+    Object.assign(this, { drink, parts, words, view, shots });
     this.root.dataset.view = view;
     this.root.dataset.cup = drink.cup;
     this.root.toggleAttribute('data-brew', !!drink.brew);
@@ -71,7 +72,38 @@ export class Stage {
     this.#swap(view === 'glass' ? drink.media?.glass : drink.media?.still);
   }
 
-  get clips() { return this.drink?.media?.clips ?? []; }
+  get clips() {
+    const m = this.drink?.media;
+    if (!m) return [];
+    const raw = (this.view === 'glass' ? m.glassClips : m.cupClips) ?? m.clips ?? [];
+    if (!raw.length || !this.shots) return raw;
+    // Dynamically match Single vs Double shot pull when the opening clip is a shared shot pull.
+    const want = this.shots === 2 ? 'double' : 'single';
+    return raw.map((c, idx) => {
+      if (idx !== 0) return c;
+      if (/\/(single|double)\.mp4$/.test(c.src)) {
+        return {
+          ...c,
+          src: c.src.replace(/(single|double)\.mp4$/, `${want}.mp4`),
+          poster: c.poster?.replace(/(single|double)\.webp$/, `${want}.webp`),
+          caption: want === 'double'
+            ? { en: 'Pull a double shot', ja: 'ダブルショットを抽出' }
+            : { en: 'Pull the shot', ja: 'エスプレッソを抽出' },
+        };
+      }
+      if (/\/cup-(single|double)\.mp4$/.test(c.src)) {
+        return {
+          ...c,
+          src: c.src.replace(/cup-(single|double)\.mp4$/, `cup-${want}.mp4`),
+          poster: c.poster?.replace(/cup-(single|double)\.webp$/, `cup-${want}.webp`),
+          caption: want === 'double'
+            ? { en: 'Pull a double shot', ja: 'ダブルショットを抽出' }
+            : { en: 'Pull the shot', ja: 'エスプレッソを抽出' },
+        };
+      }
+      return c;
+    });
+  }
   get canWatch() { return this.clips.length > 0; }
 
   #swap(src) {
@@ -294,10 +326,6 @@ export class Stage {
     addEventListener('scroll', () => {
       if (this.motionOn && this.tilt !== 'on' && !this.suspended) this.#aim(this.target.x, Math.min(1, scrollY / 400));
     }, { passive: true });
-
-    // Start living motion immediately; Android sensors take over automatically on HTTPS.
-    if (this.canTilt && !this.needsTiltPermission && isSecureContext) this.#listenTilt(true);
-    this.#startAmbient();
   }
 
   get canTilt() {
@@ -327,12 +355,9 @@ export class Stage {
     }
   }
 
-  /** Toggle motion ON/OFF (on iOS, first tap upgrades living motion to full phone tilt). */
+  /** Toggle motion ON/OFF (starts ON; tapping turns it off immediately, tapping again re-enables + requests phone tilt). */
   async toggleTilt() {
     if (this.motionOn) {
-      if (this.needsTiltPermission && this.tilt !== 'on' && !this.tiltAsked && isSecureContext) {
-        return this.#requestTilt();
-      }
       this.motionOn = false;
       this.#stopTilt();
       this.#stopAmbient();

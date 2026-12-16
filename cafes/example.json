@@ -101,7 +101,8 @@
         "espresso": 30
       },
       "cup": "espresso-cup",
-      "source": "old app"
+      "source": "old app",
+      "side": "both"
     },
     {
       "id": "americano",
@@ -129,7 +130,8 @@
       },
       "onShots": "scale",
       "cup": "the-cup",
-      "source": "old app ratio (25/75, 240 ml). That works out to a double shot; the old app said single"
+      "source": "old app ratio (25/75, 240 ml). That works out to a double shot; the old app said single",
+      "side": "both"
     },
     {
       "id": "macchiato",
@@ -158,7 +160,8 @@
       },
       "onShots": "scale",
       "cup": "espresso-cup",
-      "source": "new drink, common recipe"
+      "source": "new drink, common recipe",
+      "side": "expert"
     },
     {
       "id": "cappuccino",
@@ -188,7 +191,8 @@
       },
       "onShots": "fill",
       "cup": "the-cup",
-      "source": "old app thirds, but 180 ml with a double shot. The old app's 240 ml from one shot cannot be equal thirds"
+      "source": "old app thirds, but 180 ml with a double shot. The old app's 240 ml from one shot cannot be equal thirds",
+      "side": "both"
     },
     {
       "id": "latte",
@@ -212,13 +216,14 @@
         "texture": "silky"
       },
       "parts": {
-        "espresso": 36,
-        "milk": 180,
+        "milk": 186,
+        "espresso": 30,
         "foam": 24
       },
       "onShots": "fill",
       "cup": "the-cup",
-      "source": "old app"
+      "source": "old app",
+      "side": "both"
     },
     {
       "id": "pour-over",
@@ -238,7 +243,7 @@
       },
       "controls": {},
       "parts": {
-        "coffee": 240
+        "coffee": 210
       },
       "cup": "the-cup",
       "source": "new drink, common recipe",
@@ -268,7 +273,8 @@
           "step": 15,
           "default": 165
         }
-      }
+      },
+      "side": "both"
     }
   ],
   "beans": [
@@ -300,11 +306,35 @@
       "text": {
         "en": "A sweet aroma and a dark chocolate finish.",
         "ja": "甘い香りとダークチョコレートの余韻。"
-      }
+      },
+      "region": null,
+      "producer": null,
+      "altitude": null,
+      "variety": null,
+      "brewWith": [
+        "pour-over"
+      ],
+      "ownerConfirmed": false
     }
   ],
   "credit": {
     "en": "Made with ☕ for Harbor & Pine",
-    "ja": "Made with ☕ for Harbor & Pine"
+    "ja": "Harbor & Pine のために ☕ を込めて"
+  },
+  "sides": {
+    "default": "simple",
+    "simple": {
+      "views": [
+        "drinks",
+        "cafe"
+      ]
+    },
+    "expert": {
+      "views": [
+        "drinks",
+        "taste",
+        "cafe"
+      ]
+    }
   }
 }

@@ -14,7 +14,6 @@ const el = (tag, props = {}, ...children) => {
 };
 const fill = (node, ...children) => node.replaceChildren(...children.filter((c) => c != null && c !== false));
 
-// Fine-line icons (labels carry accessible names).
 const icons = {
   drinks: '<path d="M4 8h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8zm13 1h2a2.5 2.5 0 0 1 0 5h-2M3 21h17"/>',
   taste: '<path d="M12 3c4.4 0 7.5 3.6 7.5 9S16.4 21 12 21s-7.5-3.6-7.5-9S7.6 3 12 3z"/><path d="M12 3.5c-2.2 3.2 2.2 13.8 0 17"/>',
@@ -36,6 +35,7 @@ const icons = {
   aeropress: '<path d="M8 3h8v2H8zM10 5v6m4-6v6M7 11h10v8a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-8zM6 20h12"/>',
   check: '<path d="M5 12.5l4.2 4.2L19 7"/>',
   card: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 10h10M7 14h6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -51,29 +51,51 @@ const store = {
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private browsing */ } },
 };
 
-const reviewing = new URLSearchParams(location.search).has('review');
-let cafe, lang, state, stage, expert;
-let view = 'drinks'; // 'drinks' | 'taste' | 'cafe'
-let scope = 'menu';  // 'menu' | 'guide'
-let tasteTab = 'beans'; // 'beans' | 'lab' | 'brewing'
+const params = new URLSearchParams(location.search);
+const reviewing = params.has('review');
+let cafe, lang, state, stage, user;
+let side = 'simple';     // 'simple' | 'expert'
+let view = 'drinks';     // 'drinks' | 'taste' | 'cafe'
+let scope = 'menu';      // 'menu' | 'guide'
+let browseGroup = null;  // active filter tab in Coffee guide (does NOT hijack displayed drink)
+let tasteTab = 'beans';  // 'beans' | 'lab' | 'brewing'
 let beanVibe = 'all';
 let openBean = null;
+let openMethod = 'pour-over';
 let roastPick = 'medium';
 let processPick = 'washed';
 let labDials = null;
 let labBrew = null;
-const scrollPos = { drinks: 0, taste: 0, cafe: 0 };
+let activePreset = 'sweet';
+let noticeKey = null;
 
 const key = (name) => `coffee-explorer:${cafe.id}:${name}`;
 const t = (text) => text?.[lang] ?? text?.[cafe.languages[0]] ?? '';
 const ui = () => strings[lang] ?? strings.en;
 const drink = () => L.byId(cafe, state.drink);
+const isExpert = () => side === 'expert';
+const allowedViews = () => cafe.sides?.[side]?.views ?? (isExpert() ? ['drinks', 'taste', 'cafe'] : ['drinks', 'cafe']);
 const parts = () => {
   const d = drink();
   if (!d.brew) return L.amounts(d, state.shots);
   const ratio = labDials ? L.brewTaste(d.brew, labDials).water / L.brewTaste(d.brew, L.defaultDials(d.brew)).water : 1;
   return { coffee: Math.round(d.parts.coffee * ratio) };
 };
+
+// Arrow-key navigation helper for tablists & nav bars
+function wireArrowKeys(container) {
+  container.addEventListener('keydown', (e) => {
+    const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!by) return;
+    const btns = [...container.querySelectorAll('button:not([hidden])')];
+    const idx = btns.indexOf(document.activeElement);
+    if (idx < 0) return;
+    e.preventDefault();
+    const next = btns[(idx + by + btns.length) % btns.length];
+    next.focus();
+    next.click();
+  });
+}
 
 // ---------- start ----------
 
@@ -84,7 +106,13 @@ async function start() {
 
   const wanted = store.get(key('lang')) ?? (navigator.languages ?? [navigator.language]).map((l) => l.slice(0, 2)).find((l) => cafe.languages.includes(l));
   lang = cafe.languages.includes(wanted) ? wanted : cafe.languages[0];
-  expert = reviewing || !!store.get(key('expert'), false);
+  user = store.get(key('user'), null) ?? { taps: 0, since: Date.now() };
+  store.set(key('user'), user);
+
+  const urlSide = params.get('side');
+  const defaultSide = cafe.sides?.default ?? 'simple';
+  side = reviewing ? 'expert' : (['simple', 'expert'].includes(urlSide) ? urlSide : store.get(key('side'), defaultSide));
+  if (!['simple', 'expert'].includes(side)) side = 'simple';
 
   const brewDrink = cafe.drinks.find((d) => d.brew);
   labBrew = brewDrink?.brew ?? {
@@ -94,12 +122,17 @@ async function start() {
     temp: { min: 80, max: 98, step: 1, default: 92 },
     time: { min: 90, max: 270, step: 15, default: 165 },
   };
-  labDials = L.defaultDials(labBrew);
-  openBean = cafe.beans[0]?.id ?? null;
+  const savedDials = store.get(key('labDials'), null);
+  labDials = savedDials ? { ...L.defaultDials(labBrew), ...savedDials } : L.defaultDials(labBrew);
+  activePreset = detectPreset(labDials);
+  tasteTab = store.get(key('tasteTab'), 'beans');
+  beanVibe = store.get(key('beanVibe'), 'all');
+  openBean = store.get(key('openBean'), cafe.beans[0]?.id ?? null);
 
   state = L.pick(cafe, cafe.defaultDrink);
-  if (!cafe.drinks.some((d) => d.served)) scope = 'guide';
-  applyHash(location.hash);
+  browseGroup = state.group;
+  scope = cafe.drinks.some((d) => d.served) ? 'menu' : 'guide';
+  applyHash(location.hash, true);
 
   for (const [name, value] of Object.entries(cafe.colors)) document.documentElement.style.setProperty(`--${name}`, value);
   document.querySelector('meta[name=theme-color]').content = cafe.colors.wall;
@@ -111,6 +144,8 @@ async function start() {
   const toggleLang = () => {
     lang = cafe.languages[(cafe.languages.indexOf(lang) + 1) % cafe.languages.length];
     store.set(key('lang'), lang);
+    clearNotice();
+    $('toast').classList.remove('is-on');
     render();
   };
   $('langBtn').addEventListener('click', toggleLang);
@@ -122,26 +157,29 @@ async function start() {
   $('watchBtn').addEventListener('touchstart', () => stage.warmNow(), { passive: true });
   $('watchBtn').addEventListener('click', () => {
     if (stage.playing) stage.stop();
-    else { stage.play(); scrollTo({ top: 0, behavior: scrollBehavior() }); }
+    else { stage.play(); scrollTo({ top: 0, behavior: scrollBehavior() }); tapped(); }
   });
-  $('viewBtn').addEventListener('click', () => setView(stage.view === 'glass' ? 'cup' : 'glass'));
-  $('tiltBtn').addEventListener('click', async () => {
-    const res = await stage.toggleTilt();
+  $('viewBtn').addEventListener('click', () => { setView(stage.view === 'glass' ? 'cup' : 'glass'); tapped(); });
+  $('tiltBtn').addEventListener('click', () => {
+    const p = stage.toggleTilt();
     store.set(key('motion'), stage.motionOn);
-    if (res === 'insecure') toast(ui().tiltHttps);
-    else if (res === 'denied') toast(ui().tiltBlocked);
+    p.then((res) => {
+      store.set(key('motion'), stage.motionOn);
+      if (res === 'insecure') toast(ui().tiltHttps);
+      else if (res === 'denied') toast(ui().tiltBlocked);
+    });
   });
-  $('expertBtn').addEventListener('click', () => {
-    expert = !expert;
-    store.set(key('expert'), expert);
-    render();
-  });
+
+  $('beansJump').addEventListener('click', () => navigate('taste', { sub: 'beans' }));
   $('labJump').addEventListener('click', () => navigate('taste', { sub: 'lab' }));
   $('baristaClose').addEventListener('click', () => $('baristaSheet').close());
   $('baristaSheet').addEventListener('click', (e) => { if (e.target === $('baristaSheet')) $('baristaSheet').close(); });
 
+  setUpReview();
+  for (const id of ['scopeBar', 'doors', 'tasteTabs', 'deskNav', 'bottomNav']) wireArrowKeys($(id));
+
   addEventListener('hashchange', () => {
-    if (applyHash(location.hash)) render();
+    if (applyHash(location.hash, false)) render();
   });
 
   render();
@@ -153,44 +191,96 @@ async function start() {
   stage.glance();
 }
 
-function applyHash(raw) {
-  const clean = raw.replace(/^#/, '');
-  if (!clean) return false;
-  if (clean === 'cafe') { view = 'cafe'; return true; }
-  if (clean === 'taste' || clean.startsWith('taste/')) {
+function applyHash(raw, initial) {
+  const res = L.resolveHash(cafe, raw);
+  if (!res.valid) {
+    history.replaceState(null, '', res.canonical);
+    if (!initial) toast(ui().invalidLink);
+    else setTimeout(() => toast(ui().invalidLink), 300);
+  }
+  if (res.view === 'taste') {
+    if (!isExpert()) {
+      side = 'expert';
+      store.set(key('side'), side);
+    }
     view = 'taste';
-    const sub = clean.split('/')[1];
-    if (['beans', 'lab', 'brewing'].includes(sub)) tasteTab = sub;
+    tasteTab = res.tasteTab;
+    store.set(key('tasteTab'), tasteTab);
     return true;
   }
-  const found = L.byId(cafe, clean);
-  if (found) {
+  if (res.view === 'cafe') {
+    view = 'cafe';
+    return true;
+  }
+  view = 'drinks';
+  state = L.pick(cafe, res.drink);
+  browseGroup = state.group;
+  scope = res.scope;
+  if (res.side === 'expert' && !isExpert()) {
+    side = 'expert';
+    store.set(key('side'), side);
+    noticeKey = 'switchedExpert';
+  }
+  return true;
+}
+
+function switchSide(nextSide) {
+  if (side === nextSide) return;
+  side = nextSide;
+  store.set(key('side'), side);
+  clearNotice();
+  // Keep view valid for the chosen side
+  if (!allowedViews().includes(view)) {
     view = 'drinks';
-    state = L.pick(cafe, found.id);
-    if (!found.served && scope === 'menu') scope = 'guide';
-    return true;
+    history.replaceState(null, '', `#${state.drink}`);
   }
-  return false;
+  if (side === 'simple') {
+    scope = 'menu';
+    if (L.drinkSide(drink()) === 'expert') {
+      const firstServed = cafe.drinks.find((d) => d.id === cafe.defaultDrink && d.served) ?? cafe.drinks.find((d) => d.served);
+      if (firstServed) {
+        state = L.pick(cafe, firstServed.id);
+        browseGroup = state.group;
+        history.replaceState(null, '', `#${state.drink}`);
+      }
+    }
+  }
+  stage?.setSuspended(view !== 'drinks');
+  render();
 }
 
 function navigate(nextView, { sub, replace = false } = {}) {
+  if (nextView === 'taste' && !isExpert()) {
+    side = 'expert';
+    store.set(key('side'), side);
+  }
   if (nextView === view && (!sub || sub === tasteTab)) return;
-  scrollPos[view] = scrollY;
   if (view === 'drinks' && stage?.playing) stage.stop();
   view = nextView;
-  if (sub) tasteTab = sub;
+  if (sub) {
+    tasteTab = sub;
+    store.set(key('tasteTab'), tasteTab);
+  }
+  clearNotice();
   const hash = view === 'drinks' ? `#${state.drink}` : view === 'taste' ? `#taste/${tasteTab}` : '#cafe';
   if (replace) history.replaceState(null, '', hash);
   else history.pushState(null, '', hash);
   stage?.setSuspended(view !== 'drinks');
   render();
-  scrollTo({ top: scrollPos[view] ?? 0, behavior: 'instant' });
+  scrollTo({ top: 0, behavior: 'instant' });
 }
 
-function set(next) {
+function set(next, { resetView = false, fromControl = false } = {}) {
   const moved = next.drink !== state.drink;
   state = next;
   if (moved) {
+    browseGroup = state.group;
+    if (resetView && stage) stage.view = 'cup';
+    if (L.drinkSide(drink()) === 'expert' && !isExpert() && !fromControl) {
+      side = 'expert';
+      store.set(key('side'), side);
+      noticeKey = 'switchedExpert';
+    }
     history.replaceState(null, '', `#${state.drink}`);
     const title = $('drinkName').parentElement;
     title.classList.remove('is-switching');
@@ -198,10 +288,12 @@ function set(next) {
     title.classList.add('is-switching');
   }
   render();
+  tapped();
 }
 
-const move = (control, value) => set(L.change(cafe, state, control, value));
-const setView = (cupView) => { stage.show(drink(), { parts: parts(), words: ui().part, view: cupView }); renderStageControls(); };
+const move = (control, value) => set(L.change(cafe, state, control, value), { fromControl: true });
+const setView = (cupView) => { stage.show(drink(), { parts: parts(), words: ui().part, view: cupView, shots: state.shots }); renderStageControls(); };
+const clearNotice = () => { noticeKey = null; };
 
 // ---------- render shell & destinations ----------
 
@@ -212,7 +304,8 @@ function render() {
   document.title = `${viewTitle} | ${cafe.logo} ${t(cafe.appTitle)}`;
 
   $('app').dataset.view = view;
-  $('app').toggleAttribute('data-expert', expert);
+  $('app').dataset.side = side;
+  $('app').toggleAttribute('data-expert', isExpert());
   $('logo').textContent = cafe.logo;
   $('logoSub').textContent = cafe.logo;
   $('appTitle').textContent = t(cafe.appTitle);
@@ -225,18 +318,22 @@ function render() {
     btn.lang = other ?? lang;
   }
 
+  renderSideSwitches();
+  renderNav();
+
+  $('sideNotice').hidden = !noticeKey;
+  if (noticeKey) $('sideNotice').textContent = w[noticeKey] ?? '';
+
   $('viewDrinks').hidden = view !== 'drinks';
   $('viewTaste').hidden = view !== 'taste';
   $('viewCafe').hidden = view !== 'cafe';
   $('footer').hidden = view === 'cafe';
 
-  renderNav();
-
   if (view === 'drinks') {
     $('drinkName').textContent = t(d.name);
     $('drinkAlt').textContent = other ? d.name[other] : '';
     $('drinkAlt').lang = other ?? lang;
-    stage.show(d, { parts: parts(), words: w.part, view: stage.view });
+    stage.show(d, { parts: parts(), words: w.part, view: stage.view, shots: state.shots });
     renderStageControls();
     renderScope();
     renderDoors();
@@ -251,16 +348,32 @@ function render() {
     renderCafe();
   }
 
+  renderReviewCard();
   renderFooter();
 }
 
-function renderNav() {
+function renderSideSwitches() {
   const w = ui();
+  const build = (box) => {
+    box.setAttribute('aria-label', w.sideLabel);
+    box.replaceChildren(...['simple', 'expert'].map((id) => el('button', {
+      type: 'button',
+      className: 'side-opt',
+      attrs: { 'aria-pressed': side === id },
+      onclick: () => switchSide(id),
+    }, w.sides[id])));
+  };
+  build($('sideSwitch'));
+  build($('sideSwitchSub'));
+}
+
+function renderNav() {
+  const w = ui(), views = allowedViews();
   const hasBeansOrLab = cafe.beans.length > 0 || !!labBrew;
   const tabs = [
-    { id: 'drinks', label: w.nav.drinks, icon: 'drinks' },
-    hasBeansOrLab && { id: 'taste', label: w.nav.taste, icon: 'taste' },
-    { id: 'cafe', label: w.nav.cafe, icon: 'cafe' },
+    views.includes('drinks') && { id: 'drinks', label: w.nav.drinks, icon: 'drinks' },
+    views.includes('taste') && hasBeansOrLab && { id: 'taste', label: w.nav.taste, icon: 'taste' },
+    views.includes('cafe') && { id: 'cafe', label: w.nav.cafe, icon: 'cafe' },
   ].filter(Boolean);
 
   const makeButtons = () => tabs.map((tab) => el('button', {
@@ -291,9 +404,7 @@ function renderStageControls() {
   const showMotion = !playing && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   $('tiltBtn').hidden = !showMotion;
   if (showMotion) {
-    const needsPrompt = stage.motionOn && stage.needsTiltPermission && stage.tilt !== 'on' && !stage.tiltAsked && isSecureContext;
-    const label = needsPrompt ? w.tiltEnable : w.tilt;
-    fill($('tiltBtn'), icon('tilt'), el('span', { className: 'tilt-text', textContent: label }));
+    fill($('tiltBtn'), icon('tilt'), el('span', { className: 'tilt-text', textContent: w.tilt }));
     $('tiltBtn').setAttribute('aria-label', w.tiltLabel);
     $('tiltBtn').setAttribute('aria-pressed', stage.motionOn);
   }
@@ -307,8 +418,12 @@ function renderStageControls() {
 
 function renderScope() {
   const w = ui(), hasMenu = cafe.drinks.some((d) => d.served), hasGuideOnly = cafe.drinks.some((d) => !d.served);
-  $('scopeBar').hidden = !hasMenu || !hasGuideOnly;
-  if ($('scopeBar').hidden) return;
+  // Simple side shows the café's menu directly without tab clutter; Expert shows On the menu | Coffee guide.
+  $('scopeBar').hidden = !isExpert() || !hasMenu || !hasGuideOnly;
+  if ($('scopeBar').hidden) {
+    if (!isExpert()) scope = 'menu';
+    return;
+  }
   const menuCount = cafe.drinks.filter((d) => d.served).length;
   const items = [
     ['menu', w.scope.menu, menuCount],
@@ -321,52 +436,44 @@ function renderScope() {
     onclick: () => {
       if (scope === id) return;
       scope = id;
-      if (scope === 'menu' && !drink().served) {
-        const firstServed = cafe.drinks.find((d) => d.id === cafe.defaultDrink && d.served) ?? cafe.drinks.find((d) => d.served);
-        if (firstServed) { set(L.pick(cafe, firstServed.id)); return; }
-      }
+      if (scope === 'guide') browseGroup = state.group;
       render();
     },
   }, el('span', { textContent: label }), el('small', { textContent: String(count) }))));
 }
 
 function renderDoors() {
-  $('doors').hidden = scope === 'menu';
+  $('doors').hidden = !isExpert() || scope === 'menu';
+  $('guideLegend').hidden = $('doors').hidden;
   if ($('doors').hidden) return;
+  $('guideLegend').replaceChildren(el('i', { className: 'legend-dot', attrs: { 'aria-hidden': 'true' } }), ui().guideLegend);
   $('doors').replaceChildren(...cafe.groups.map((g) => {
-    const on = g.id === state.group;
+    const on = g.id === browseGroup;
     return el('button', {
-      type: 'button', className: 'door', data: { group: g.id }, attrs: { role: 'tab', 'aria-selected': on, 'aria-controls': 'tiles', tabindex: on ? 0 : -1 },
-      onclick: () => openDoor(g.id),
-      onkeydown: (e) => {
-        const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-        if (!by) return;
-        const groups = cafe.groups.map((x) => x.id);
-        openDoor(groups[(groups.indexOf(g.id) + by + groups.length) % groups.length]);
-        $('doors').querySelector('[aria-selected=true]').focus();
+      type: 'button', className: 'door', data: { group: g.id },
+      attrs: { role: 'tab', 'aria-selected': on, 'aria-controls': 'tiles', tabindex: on ? 0 : -1 },
+      onclick: () => {
+        // Filter visible tiles WITHOUT hijacking the currently displayed drink
+        if (browseGroup === g.id) return;
+        browseGroup = g.id;
+        renderDoors();
+        renderTiles();
       },
     }, icon(g.id), el('span', { className: 'door-name', textContent: t(g.name) }));
   }));
 }
 
-const lastIn = {};
-function openDoor(group) {
-  if (group === state.group) return;
-  lastIn[state.group] = state.drink;
-  const list = cafe.drinks.filter((d) => d.group === group);
-  set(L.pick(cafe, lastIn[group] ?? (list.find((d) => d.id === cafe.defaultDrink) ?? list[0]).id));
-}
-
 let tilesFor;
 function renderTiles() {
   const list = scope === 'menu'
-    ? cafe.drinks.filter((d) => d.served)
-    : cafe.drinks.filter((d) => d.group === state.group);
-  const now = `${scope}:${scope === 'menu' ? 'all' : state.group}:${lang}`;
+    ? cafe.drinks.filter((d) => L.drinkSide(d) === 'both')
+    : cafe.drinks.filter((d) => d.group === (browseGroup ?? state.group));
+  const now = `${scope}:${scope === 'menu' ? 'all' : browseGroup}:${lang}`;
   const fresh = tilesFor !== now;
   if (fresh) {
     tilesFor = now;
     const other = cafe.languages.find((l) => l !== lang);
+    const w = ui();
     $('tiles').dataset.count = list.length;
     $('tiles').dataset.scope = scope;
     $('tiles').replaceChildren(...list.map((d) => {
@@ -377,11 +484,13 @@ function renderTiles() {
         img.addEventListener('error', draw, { once: true });
         pic.append(img);
       } else draw();
+      const accessible = d.served ? `${t(d.name)} (${w.servedTag})` : t(d.name);
       return el('button', {
         type: 'button',
         className: 'tile',
         data: { drink: d.id, served: d.served },
-        onclick: () => set(L.pick(cafe, d.id)),
+        attrs: { 'aria-label': accessible },
+        onclick: () => set(L.pick(cafe, d.id), { resetView: true }),
       },
       d.served && el('i', { className: 'tile-dot', attrs: { 'aria-hidden': 'true' } }),
       pic,
@@ -408,7 +517,6 @@ function renderDrinkCard() {
   served.dataset.served = d.served ? 'true' : 'false';
   fill(served, d.served ? icon('check') : null, d.served ? w.servedTag : w.guideOnly);
 
-  // Compact inline serving info (Hot/Iced, Oat milk, Dine-in) right beside availability
   const tags = d.serving ?? [];
   $('servingInline').hidden = !tags.length;
   $('servingInline').textContent = tags.map((tag) => w.serving[tag] ?? tag).join(' · ');
@@ -430,15 +538,17 @@ function renderDrinkCard() {
     }));
   }
 
-  // Visual "What's inside" bar — pure proportions + plain names, zero ml jargon
+  // Visual "What's inside" bar — matches glass layer order, crisp visible foam, clean total
+  const totalLabel = d.brew ? w.inCup(L.total(now)) : `${w.about} ${L.total(now)} ml`;
   fill($('visualInside'),
-    el('div', { className: 'visual-inside-head' }, el('span', { textContent: w.inside })),
+    el('div', { className: 'visual-inside-head' }, el('span', { textContent: w.inside }), el('span', { className: 'visual-total', textContent: totalLabel })),
     el('div', { className: 'bar', attrs: { 'aria-hidden': 'true' } }, ...list.map(({ part, share }) => {
       const piece = el('i', { className: `part-${part}` });
       piece.style.flexGrow = share;
       return piece;
     })),
-    el('ul', { className: 'parts parts-simple' }, ...list.map(({ part }) => el('li', {}, el('i', { className: `dot part-${part}` }), w.part[part]))),
+    el('ul', { className: 'parts parts-simple' }, ...list.map(({ part, ml }) =>
+      el('li', {}, el('i', { className: `dot part-${part}` }), w.part[part], el('b', { textContent: `${ml} ml` })))),
   );
 }
 
@@ -460,13 +570,11 @@ function renderControls() {
   const slider = box.querySelector('.scale input');
   const primary = [];
   if (kind === 'milk') primary.push(slider && controlsFor === now ? slider.closest('.scale') : milkScale(w));
-  else {
-    primary.push(segmented(w.shots, [[1, w.single], [2, w.double]], state.shots, (v) => move('shots', v)));
-    const extras = L.addIns(cafe, state.group);
-    if (extras.length) primary.push(el('div', { className: 'control', attrs: { role: 'group', 'aria-label': w.addIns } },
-      el('span', { className: 'control-label', textContent: w.addIns }),
-      el('div', { className: 'chips' }, ...extras.map((x) => el('button', { type: 'button', textContent: w[x], data: { value: x }, attrs: { 'aria-pressed': state.addIn === x }, onclick: () => move('addIn', x) })))));
-  }
+  primary.push(segmented(w.shots, [[1, w.single], [2, w.double]], state.shots, (v) => move('shots', v)));
+  const extras = L.addIns(cafe, state.group);
+  if (extras.length) primary.push(el('div', { className: 'control', attrs: { role: 'group', 'aria-label': w.addIns } },
+    el('span', { className: 'control-label', textContent: w.addIns }),
+    el('div', { className: 'chips' }, ...extras.map((x) => el('button', { type: 'button', textContent: w[x], data: { value: x }, attrs: { 'aria-pressed': state.addIn === x }, onclick: () => move('addIn', x) })))));
 
   controlsFor = now;
   keepFocus(box, () => {
@@ -483,7 +591,8 @@ function renderControls() {
     input.value = at;
     input.setAttribute('aria-valuetext', t(d.name));
     scale.style.setProperty('--at', at / Math.max(1, stops.length - 1));
-    scale.querySelectorAll('.stop').forEach((s, i) => s.setAttribute('aria-pressed', i === at));
+    // Never falsely highlight "Caffè Latte" stop while Mocha (+ Chocolate) is active
+    scale.querySelectorAll('.stop').forEach((s, i) => s.setAttribute('aria-pressed', !state.addIn && i === at));
   }
 }
 
@@ -493,14 +602,18 @@ function milkScale(w) {
   const input = el('input', { type: 'range', min: 0, max: stops.length - 1, step: 1, attrs: { 'aria-label': w.milk } });
   input.addEventListener('input', () => {
     const { milkStop } = stops[input.value].controls;
-    if (milkStop !== state.milkStop || state.addIn) set(L.change(cafe, state, 'milkStop', milkStop));
+    if (milkStop !== state.milkStop || state.addIn) set(L.change(cafe, state, 'milkStop', milkStop), { fromControl: true });
   });
   const scale = el('div', { className: 'scale control' },
     el('div', { className: 'scale-head' }, el('span', { className: 'control-label', textContent: w.milk }), el('span', { className: 'scale-ends', textContent: `${w.lessMilk} → ${w.moreMilk}` })),
     el('div', { className: 'track' }, el('div', { className: 'ticks' }, ...stops.map(() => el('i'))), input),
-    el('div', { className: 'stops' }, ...stops.map((s, i) => el('button', { type: 'button', className: 'stop', tabIndex: -1,
+    el('div', { className: 'stops' }, ...stops.map((s, i) => el('button', {
+      type: 'button',
+      className: s.served ? 'stop' : 'stop is-guide',
+      tabIndex: -1,
       onclick: () => { input.value = i; move('milkStop', s.controls.milkStop); },
-    }, el('span', { textContent: t(s.shortName ?? s.name) }),
+    },
+    el('span', { textContent: t(s.shortName ?? s.name) }),
     other && el('span', { lang: other, textContent: (s.shortName ?? s.name)[other] })))));
   scale.style.setProperty('--count', stops.length);
   return scale;
@@ -509,38 +622,74 @@ function milkScale(w) {
 function renderExpert() {
   const d = drink(), w = ui(), now = parts(), list = L.layers(now);
   const kind = cafe.groups.find((g) => g.id === state.group).controls;
-  $('expertBtn').setAttribute('aria-checked', expert);
-  $('expertTitle').textContent = w.expert;
-  $('expertHint').textContent = w.expertHint;
-  $('expertDrawer').setAttribute('aria-hidden', !expert);
-  $('expertDrawer').inert = !expert;
+  $('expertDrawer').setAttribute('aria-hidden', !isExpert());
+  $('expertDrawer').inert = !isExpert();
+  if (!isExpert()) return;
 
-  // Section 1 in Expert mode: Fine controls (for milk drinks)
+  // Section 1: Milk texture (Expert fine-tuning)
   const fine = [];
   if (kind === 'milk') {
     fine.push(segmented(w.texture, [['silky', w.silky], ['foam', w.foam]], state.texture, (v) => move('texture', v)));
-    fine.push(segmented(w.shots, [[1, w.single], [2, w.double]], state.shots, (v) => move('shots', v)));
-    const extras = L.addIns(cafe, state.group);
-    if (extras.length) fine.push(el('div', { className: 'control', attrs: { role: 'group', 'aria-label': w.addIns } },
-      el('span', { className: 'control-label', textContent: w.addIns }),
-      el('div', { className: 'chips' }, ...extras.map((x) => el('button', { type: 'button', textContent: w[x], data: { value: x }, attrs: { 'aria-pressed': state.addIn === x }, onclick: () => move('addIn', x) })))));
   }
   $('expertControlsCard').hidden = !fine.length;
   $('expertControlsTitle').textContent = w.expertAdjust;
   if (fine.length) keepFocus($('expertControls'), () => $('expertControls').replaceChildren(...fine));
 
-  // Section 2 in Expert mode: Exact ml recipe & taste clarity note
+  // Section 1b: Brew dials directly on brewed drink pages in Expert mode
+  $('expertBrewCard').hidden = !d.brew;
+  if (d.brew) renderInlineBrew($('expertBrewCard'), d.brew, w);
+
+  // Section 2: Exact recipe + intensity note (milk-sweetness note ONLY when drink has milk)
+  const hasMilk = (now.milk ?? 0) > 0 || (now.foam ?? 0) > 0;
+  const totalText = d.brew ? w.inCup(L.total(now)) : `${w.about} ${L.total(now)} ml`;
   fill($('inside'),
-    el('div', { className: 'inside-head' }, el('h3', { className: 'section-eyebrow', textContent: w.expertRecipe }), el('span', { className: 'inside-total', textContent: `${w.about} ${L.total(now)} ml` })),
+    el('div', { className: 'inside-head' }, el('h3', { className: 'section-eyebrow', textContent: w.expertRecipe }), el('span', { className: 'inside-total', textContent: totalText })),
     el('ul', { className: 'parts' }, ...list.map(({ part, ml }) => el('li', {}, el('i', { className: `dot part-${part}` }), w.part[part], el('b', { textContent: `${ml} ml` })))),
+    d.brew && el('p', { className: 'note', textContent: w.dose(d.brew.dose, L.brewTaste(d.brew, labDials).water) }),
     el('p', { className: 'note', textContent: w.guideNote }),
-    d.profile && el('p', { className: 'note', textContent: w.profileNote }),
+    d.profile && el('p', { className: 'note', textContent: hasMilk ? w.profileNote : w.profileNoteNoMilk }),
     reviewing && !cafe.ownerConfirmed ? el('p', { className: 'confirm', textContent: `${w.confirm}: ${d.source}` }) : null,
   );
 
-  // Section 3 in Expert mode: Barista craft tip + jump to Taste Lab
   $('tip').replaceChildren(el('strong', { textContent: w.guide }), ` ${t(d.tip)}`);
+  $('beansJump').textContent = w.openBeans;
   $('labJump').textContent = w.openLab;
+}
+
+let inlineBrewKey = null;
+function renderInlineBrew(box, brew, w) {
+  const k = `${drink().id}:${lang}`;
+  if (inlineBrewKey !== k || !box.childElementCount) {
+    inlineBrewKey = k;
+    const ends = { ratio: w.ratioEnds, grind: w.grindEnds, temp: w.tempEnds, time: w.timeEnds };
+    box.replaceChildren(
+      el('div', { className: 'inside-head' },
+        el('h3', { className: 'section-eyebrow', textContent: w.brew }),
+        el('button', { type: 'button', className: 'reset', textContent: w.reset, onclick: () => { labDials = L.defaultDials(brew); activePreset = 'sweet'; store.set(key('labDials'), labDials); render(); } })),
+      el('div', { className: 'lab-dials' }, ...['ratio', 'grind', 'temp', 'time'].map((name) => {
+        const dial = brew[name];
+        const input = el('input', { type: 'range', min: dial.min, max: dial.max, step: dial.step, data: { dial: name }, attrs: { 'aria-label': w[name] } });
+        input.addEventListener('input', () => {
+          labDials = { ...labDials, [name]: Number(input.value) };
+          activePreset = detectPreset(labDials);
+          store.set(key('labDials'), labDials);
+          updateDialGroup(box, brew, w);
+          renderDrinkCard();
+          renderExpert();
+        });
+        return el('div', { className: 'dial lab-dial' },
+          el('span', { className: 'dial-name', textContent: w[name] }),
+          el('output', { className: 'dial-value' }),
+          input,
+          el('span', { className: 'dial-ends', attrs: { 'aria-hidden': 'true' } }, el('small', { textContent: ends[name][0] }), el('small', { textContent: ends[name][1] })));
+      })),
+      el('p', { className: 'lab-fix inline-taste', id: 'inlineTaste' }),
+    );
+  }
+  updateDialGroup(box, brew, w);
+  const taste = L.brewTaste(brew, labDials);
+  const line = $('inlineTaste');
+  if (line) line.textContent = `${w.taste[`${taste.x}-${taste.y}`]} — ${taste.x === 'balanced' ? w.fix[taste.y] : w.fix[taste.x]}`;
 }
 
 function keepFocus(box, rebuild) {
@@ -572,6 +721,7 @@ function renderTaste() {
     attrs: { role: 'tab', 'aria-selected': tasteTab === id },
     onclick: () => {
       tasteTab = id;
+      store.set(key('tasteTab'), tasteTab);
       history.replaceState(null, '', `#taste/${tasteTab}`);
       renderTaste();
     },
@@ -590,31 +740,45 @@ function renderBeansPane() {
   const w = ui(), other = cafe.languages.find((l) => l !== lang);
   const vibes = ['all', 'fruity', 'sweet', 'rich'];
   const filtered = beanVibe === 'all' ? cafe.beans : cafe.beans.filter((b) => (b.vibes ?? []).includes(beanVibe));
+  // If previously expanded bean is hidden by the new filter, collapse cleanly to first match
+  if (openBean && !filtered.some((b) => b.id === openBean)) {
+    openBean = filtered[0]?.id ?? null;
+    store.set(key('openBean'), openBean);
+  }
 
   const filterBar = el('div', { className: 'vibe-bar', attrs: { role: 'group', 'aria-label': w.notes } },
     ...vibes.map((v) => el('button', {
       type: 'button',
       className: 'vibe-chip',
       attrs: { 'aria-pressed': beanVibe === v },
-      onclick: () => { beanVibe = v; renderBeansPane(); },
+      onclick: () => { beanVibe = v; store.set(key('beanVibe'), beanVibe); renderBeansPane(); },
     }, w.vibes[v])));
 
   const cards = el('div', { className: 'jar-grid' }, ...filtered.map((b) => {
     const isOpen = openBean === b.id;
     const primaryNotes = t(b.notes).slice(0, 3);
     const tint = (b.vibes ?? []).includes('fruity') ? 'fruity' : (b.vibes ?? []).includes('rich') ? 'rich' : 'sweet';
+    const showBadge = b.badge && (!b.badgeUnconfirmed || cafe.ownerConfirmed || reviewing);
+    const metaRows = [
+      b.region && [w.beanFields.region, b.region],
+      b.producer && [w.beanFields.producer, b.producer],
+      b.altitude && [w.beanFields.altitude, b.altitude],
+      b.variety && [w.beanFields.variety, b.variety],
+      b.brewWith?.length && [w.beanFields.brewWith, b.brewWith.map((id) => t(L.byId(cafe, id)?.name) || id).join(', ')],
+    ].filter(Boolean);
+
     return el('article', { className: `jar-card jar-${tint}`, data: { open: isOpen } },
       el('button', {
         type: 'button',
         className: 'jar-head',
         attrs: { 'aria-expanded': isOpen },
-        onclick: () => { openBean = isOpen ? null : b.id; renderBeansPane(); },
+        onclick: () => { openBean = isOpen ? null : b.id; store.set(key('openBean'), openBean); renderBeansPane(); },
       },
       el('span', { className: 'jar-icon', attrs: { 'aria-hidden': 'true' } }, icon('jar')),
       el('div', { className: 'jar-meta' },
         el('div', { className: 'jar-top' },
           el('h3', { textContent: t(b.origin) }),
-          b.badge && el('span', { className: 'jar-badge', textContent: t(b.badge) })),
+          showBadge && el('span', { className: 'jar-badge', textContent: t(b.badge) })),
         el('p', { className: 'jar-farm', textContent: b.farm }),
         el('ul', { className: 'jar-notes' }, ...primaryNotes.map((n) => el('li', { textContent: n })))),
       el('i', { className: 'jar-chev', attrs: { 'aria-hidden': 'true' } })),
@@ -622,7 +786,8 @@ function renderBeansPane() {
         el('div', { className: 'jar-body-inner' },
           el('p', { className: 'jar-specs', textContent: [t(b.process), b.roast && t(b.roast)].filter(Boolean).join(' · ') }),
           el('p', { className: 'jar-text', textContent: t(b.text) }),
-          reviewing && !cafe.ownerConfirmed ? el('p', { className: 'confirm', textContent: w.confirm }) : null,
+          metaRows.length > 0 && el('dl', { className: 'bean-dl' }, ...metaRows.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })])),
+          reviewing && !b.ownerConfirmed ? el('p', { className: 'confirm', textContent: w.confirm }) : null,
           el('button', {
             type: 'button',
             className: 'barista-btn',
@@ -651,15 +816,38 @@ const showDial = {
   grind: (v, w, dial) => w.grinds[Math.round(((v - dial.min) / (dial.max - dial.min)) * (w.grinds.length - 1))],
 };
 
+const PRESETS = {
+  sour: { ratio: 16.5, grind: 5, temp: 84, time: 105 },
+  bitter: { ratio: 14, grind: 1, temp: 97, time: 255 },
+};
+function detectPreset(dials) {
+  const eq = (a, b) => ['ratio', 'grind', 'temp', 'time'].every((k) => a[k] === b[k]);
+  if (eq(dials, PRESETS.sour)) return 'sour';
+  if (eq(dials, PRESETS.bitter)) return 'bitter';
+  if (labBrew && eq(dials, L.defaultDials(labBrew))) return 'sweet';
+  return null;
+}
+
+function updateDialGroup(box, brew, w) {
+  for (const input of box.querySelectorAll('input[data-dial]')) {
+    const name = input.dataset.dial, dial = brew[name], v = labDials[name];
+    input.value = v;
+    input.style.setProperty('--at', (v - dial.min) / (dial.max - dial.min));
+    const text = showDial[name](v, w, dial);
+    input.setAttribute('aria-valuetext', text);
+    input.closest('.dial').querySelector('output').textContent = text;
+  }
+}
+
 let labLang = null;
 function renderLabPane() {
   const w = ui(), box = $('paneLab');
   if (labLang !== lang || !box.childElementCount) {
     labLang = lang;
-    const presets = [
-      ['sour', w.presets.sour, { ratio: 16.5, grind: 5, temp: 84, time: 105 }],
+    const presetDefs = [
+      ['sour', w.presets.sour, PRESETS.sour],
       ['sweet', w.presets.sweet, L.defaultDials(labBrew)],
-      ['bitter', w.presets.bitter, { ratio: 14, grind: 1, temp: 97, time: 255 }],
+      ['bitter', w.presets.bitter, PRESETS.bitter],
     ];
     const ends = { ratio: w.ratioEnds, grind: w.grindEnds, temp: w.tempEnds, time: w.timeEnds };
 
@@ -669,7 +857,7 @@ function renderLabPane() {
           el('div', {},
             el('h3', { className: 'lab-taste-name', id: 'labTasteName' }),
             el('p', { className: 'lab-dose', id: 'labDose' })),
-          el('button', { type: 'button', className: 'reset', textContent: w.reset, onclick: () => { labDials = L.defaultDials(labBrew); updateLabState(); } })),
+          el('button', { type: 'button', className: 'reset', textContent: w.reset, onclick: () => { labDials = L.defaultDials(labBrew); activePreset = 'sweet'; store.set(key('labDials'), labDials); updateLabState(); } })),
         el('div', { className: 'lab-scales' },
           el('div', { className: 'lab-scale' },
             el('div', { className: 'lab-scale-labels' }, el('span', { textContent: w.axis.under }), el('strong', { textContent: w.axis.sweet }), el('span', { textContent: w.axis.over })),
@@ -681,20 +869,26 @@ function renderLabPane() {
 
       el('div', { className: 'lab-presets' },
         el('span', { className: 'section-eyebrow', textContent: w.presetsTitle }),
-        el('div', { className: 'preset-row' }, ...presets.map(([id, label, vals]) => el('button', {
-          type: 'button', className: 'preset-btn', data: { preset: id },
-          onclick: () => { labDials = { ...vals }; updateLabState(); },
+        el('div', { className: 'preset-row', id: 'presetRow' }, ...presetDefs.map(([id, label, vals]) => el('button', {
+          type: 'button', className: 'preset-btn', data: { preset: id }, attrs: { 'aria-pressed': activePreset === id },
+          onclick: () => { labDials = { ...vals }; activePreset = id; store.set(key('labDials'), labDials); updateLabState(); },
         }, label)))),
 
       el('div', { className: 'lab-dials' }, ...['ratio', 'grind', 'temp', 'time'].map((name) => {
         const dial = labBrew[name];
         const input = el('input', { type: 'range', min: dial.min, max: dial.max, step: dial.step, data: { dial: name }, attrs: { 'aria-label': w[name] } });
-        input.addEventListener('input', () => { labDials = { ...labDials, [name]: Number(input.value) }; updateLabState(); });
-        return el('label', { className: 'dial lab-dial' },
+        input.addEventListener('input', () => {
+          labDials = { ...labDials, [name]: Number(input.value) };
+          activePreset = detectPreset(labDials);
+          store.set(key('labDials'), labDials);
+          updateLabState();
+        });
+        // Use <div> instead of <label> wrapping ends/output so screen readers announce clean aria-label + aria-valuetext without duplicate text
+        return el('div', { className: 'dial lab-dial' },
           el('span', { className: 'dial-name', textContent: w[name] }),
           el('output', { className: 'dial-value' }),
           input,
-          el('span', { className: 'dial-ends' }, el('small', { textContent: ends[name][0] }), el('small', { textContent: ends[name][1] })));
+          el('span', { className: 'dial-ends', attrs: { 'aria-hidden': 'true' } }, el('small', { textContent: ends[name][0] }), el('small', { textContent: ends[name][1] })));
       })),
 
       el('p', { className: 'quiet-note', textContent: w.labNote }),
@@ -724,14 +918,8 @@ function renderLabPane() {
 
 function updateLabState() {
   const w = ui(), box = $('paneLab'), taste = L.brewTaste(labBrew, labDials);
-  for (const input of box.querySelectorAll('input[data-dial]')) {
-    const name = input.dataset.dial, dial = labBrew[name], v = labDials[name];
-    input.value = v;
-    input.style.setProperty('--at', (v - dial.min) / (dial.max - dial.min));
-    const text = showDial[name](v, w, dial);
-    input.setAttribute('aria-valuetext', text);
-    input.closest('.dial').querySelector('output').textContent = text;
-  }
+  updateDialGroup(box, labBrew, w);
+  $('presetRow')?.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.preset === activePreset));
   const sweet = taste.x === 'balanced' && taste.y === 'medium';
   $('labResult').dataset.zone = sweet ? 'sweet' : taste.x;
   $('labTasteName').textContent = w.taste[`${taste.x}-${taste.y}`];
@@ -754,17 +942,28 @@ function updateMeetBean() {
 function renderBrewingPane() {
   const w = ui();
   const methodIcon = { 'pour-over': 'brewed', espresso: 'black', milk: 'milk', aeropress: 'aeropress' };
+  // Consistent single-open accordion matching Beans
   fill($('paneBrewing'),
     el('p', { className: 'brew-intro', textContent: w.brewingIntro }),
-    el('div', { className: 'method-list' }, ...w.methods.map((m, idx) => el('details', { className: 'method-card', open: idx === 0 },
-      el('summary', {},
+    el('div', { className: 'method-list' }, ...w.methods.map((m) => {
+      const isOpen = openMethod === m.id;
+      return el('article', { className: 'method-card', data: { open: isOpen } },
+        el('button', {
+          type: 'button',
+          className: 'method-btn',
+          attrs: { 'aria-expanded': isOpen },
+          onclick: () => { openMethod = isOpen ? null : m.id; renderBrewingPane(); },
+        },
         el('span', { className: 'method-ico', attrs: { 'aria-hidden': 'true' } }, icon(methodIcon[m.id] ?? 'brewed')),
         el('div', { className: 'method-head' },
           el('strong', { textContent: m.name }),
-          el('span', { className: m.general ? 'method-tag is-guide' : 'method-tag', textContent: m.tag }))),
-      el('div', { className: 'method-body' },
-        el('p', {}, el('b', { textContent: `${w.howItWorks}: ` }), m.how),
-        el('p', {}, el('b', { textContent: `${w.inTheCup}: ` }), m.cup))))));
+          el('span', { className: m.general ? 'method-tag is-guide' : 'method-tag', textContent: m.tag })),
+        el('i', { className: 'jar-chev', attrs: { 'aria-hidden': 'true' } })),
+        el('div', { className: 'jar-body', attrs: { 'aria-hidden': !isOpen } },
+          el('div', { className: 'method-body' },
+            el('p', {}, el('b', { textContent: `${w.howItWorks}: ` }), m.how),
+            el('p', {}, el('b', { textContent: `${w.inTheCup}: ` }), m.cup))));
+    })));
 }
 
 // ---------- VIEW 3: CAFÉ GUIDE ----------
@@ -775,12 +974,19 @@ function renderCafe() {
   const reviewHref = cafe.review?.googlePlaceId
     ? `https://search.google.com/local/writereview?placeid=${encodeURIComponent(cafe.review.googlePlaceId)}`
     : null;
+  const visibleDiscover = (s.discover ?? []).filter((item) => !item.unconfirmed || cafe.ownerConfirmed || reviewing);
 
   fill($('cafeGuide'),
     el('header', { className: 'cafe-hero' },
       el('p', { className: 'cafe-mark', textContent: cafe.name }),
       el('h2', { className: 'editorial-title', textContent: t(s.headline) || t(cafe.story) }),
       s.lead && el('p', { className: 'cafe-lead', textContent: t(s.lead) })),
+
+    (s.address || s.hours) && el('section', { className: 'cafe-block' },
+      el('h3', { className: 'section-eyebrow', textContent: w.cafeHours }),
+      el('div', { className: 'paper-card hours-card' },
+        s.address && el('p', { className: 'hours-row' }, icon('location'), el('span', { textContent: t(s.address) })),
+        s.hours && el('p', { className: 'hours-row' }, icon('clock'), el('span', { textContent: t(s.hours) })))),
 
     s.behind?.length && el('section', { className: 'cafe-block' },
       el('h3', { className: 'section-eyebrow', textContent: w.cafeBehind }),
@@ -792,11 +998,12 @@ function renderCafe() {
       el('h3', { className: 'section-eyebrow', textContent: w.cafeOrder }),
       el('ul', { className: 'order-list' }, ...s.howToOrder.map((line) => el('li', { textContent: t(line) })))),
 
-    s.discover?.length && el('section', { className: 'cafe-block' },
+    visibleDiscover.length > 0 && el('section', { className: 'cafe-block' },
       el('h3', { className: 'section-eyebrow', textContent: w.cafeDiscover }),
-      el('div', { className: 'cafe-cards' }, ...s.discover.map((item) => el('article', { className: 'paper-card' },
+      el('div', { className: 'cafe-cards' }, ...visibleDiscover.map((item) => el('article', { className: 'paper-card' },
         el('h4', { textContent: t(item.title) }),
-        el('p', { textContent: t(item.text) }))))),
+        el('p', { textContent: t(item.text) }),
+        item.unconfirmed && reviewing ? el('p', { className: 'confirm', textContent: w.confirm }) : null)))),
 
     el('section', { className: 'cafe-block cafe-visit' },
       el('h3', { className: 'section-eyebrow', textContent: w.cafeVisit }),
@@ -812,11 +1019,10 @@ function renderCafe() {
 
 function renderFooter() {
   $('story').textContent = t(cafe.story);
-  $('links').hidden = true;
   $('credit').textContent = t(cafe.credit);
 }
 
-// ---------- share ----------
+// ---------- share & gentle review prompt ----------
 
 async function share() {
   const url = location.href, title = `${cafe.logo} ${t(cafe.appTitle)}`;
@@ -831,7 +1037,39 @@ function toast(text) {
   $('toast').textContent = text;
   $('toast').classList.add('is-on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $('toast').classList.remove('is-on'), 2200);
+  toastTimer = setTimeout(() => $('toast').classList.remove('is-on'), 2400);
+}
+
+function tapped() {
+  user.taps++;
+  store.set(key('user'), user);
+  setTimeout(renderReviewCard, 900);
+}
+
+function renderReviewCard() {
+  const card = $('reviewCard');
+  const show = !stage?.playing && L.shouldAskReview(cafe.review, user, Date.now());
+  card.hidden = !show;
+  if (!show) return;
+  const w = ui();
+  $('reviewTitle').textContent = w.reviewTitle;
+  $('reviewText').textContent = w.reviewText(cafe.name);
+  $('reviewGo').textContent = w.reviewGo;
+  $('reviewLater').textContent = w.later;
+}
+
+function setUpReview() {
+  $('reviewGo').href = `https://search.google.com/local/writereview?placeid=${encodeURIComponent(cafe.review?.googlePlaceId ?? '')}`;
+  $('reviewGo').addEventListener('click', () => {
+    user.reviewed = true;
+    store.set(key('user'), user);
+    $('reviewCard').hidden = true;
+  });
+  $('reviewLater').addEventListener('click', () => {
+    user.laterAt = Date.now();
+    store.set(key('user'), user);
+    $('reviewCard').hidden = true;
+  });
 }
 
 start().catch((error) => {

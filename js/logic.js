@@ -1,7 +1,9 @@
 // Pure drink logic. No DOM here, so it can be tested with `npm test`.
 
 /** The order parts sit in the glass, bottom to top. */
-export const PART_ORDER = ['chocolate', 'water', 'tonic', 'coffee', 'espresso', 'milk', 'foam'];
+export const PART_ORDER = ['chocolate', 'water', 'tonic', 'coffee', 'milk', 'espresso', 'foam'];
+
+export const drinkSide = (d) => d.side ?? (d.served ? 'both' : 'expert');
 
 export const byId = (cafe, id) => cafe.drinks.find((d) => d.id === id);
 
@@ -143,4 +145,30 @@ export function shouldAskReview(rules, user, now) {
 export function cafeFile(search) {
   const name = new URLSearchParams(search).get('cafe');
   return name && /^[a-z0-9-]{1,40}$/.test(name) ? `cafes/${name}.json` : 'cafe.json';
+}
+
+/** Resolve a URL hash into a valid destination + normalized canonical hash. */
+export function resolveHash(cafe, raw) {
+  const clean = (raw ?? '').replace(/^#/, '');
+  const fallback = byId(cafe, cafe.defaultDrink) ?? cafe.drinks[0];
+  if (!clean) return { view: 'drinks', drink: fallback.id, scope: fallback.served ? 'menu' : 'guide', valid: true, canonical: `#${fallback.id}` };
+  if (clean === 'cafe') return { view: 'cafe', valid: true, canonical: '#cafe' };
+  if (clean === 'taste' || clean.startsWith('taste/')) {
+    const sub = clean.split('/')[1];
+    if (!sub) return { view: 'taste', tasteTab: 'beans', valid: true, canonical: '#taste/beans' };
+    if (['beans', 'lab', 'brewing'].includes(sub)) return { view: 'taste', tasteTab: sub, valid: true, canonical: `#taste/${sub}` };
+    return { view: 'taste', tasteTab: 'beans', valid: false, canonical: '#taste/beans' };
+  }
+  const found = byId(cafe, clean);
+  if (found) {
+    return {
+      view: 'drinks',
+      drink: found.id,
+      scope: found.served ? 'menu' : 'guide',
+      side: drinkSide(found) === 'expert' ? 'expert' : null,
+      valid: true,
+      canonical: `#${found.id}`,
+    };
+  }
+  return { view: 'drinks', drink: fallback.id, scope: fallback.served ? 'menu' : 'guide', valid: false, canonical: `#${fallback.id}` };
 }

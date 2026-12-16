@@ -12,7 +12,8 @@ npm test                      # checks the drink logic, both languages and every
 ```
 
 - `?review` shows "Owner to confirm" beside every recipe and bean that still needs the owner's yes.
-- `#cortado` opens on that drink, so any drink can have its own link or QR code.
+- `?side=expert` opens directly on the Expert side (defaults to `sides.default` in `cafe.json`).
+- `#cortado` opens on that drink (`#taste/beans`, `#taste/lab`, `#taste/brewing`, `#cafe` open those tabs directly).
 - `?cafe=example` opens the made-up second café.
 
 ## Add a café
@@ -32,7 +33,16 @@ No code changes are needed. To give a café its own site, make its file the `caf
 | `still` | The finished drink, transparent background |
 | `glass` | The drink's layers in a clear glass, or the brewer |
 | `thumb` | Small picture for the tile |
-| `clips` | Ordered list of `{ src, poster, caption }` for "Watch it made" |
+| `orbit` | `{ src, frames }` for 3D look-around rotation (`##` = `00`..`16`) |
+| `cupClips` | Ordered list of `{ src, poster, caption }` played in **In the cup** view (one continuous vessel) |
+| `glassClips` | Ordered list of `{ src, poster, caption }` played in **See the layers** view |
+| `clips` | Fallback clip list when `cupClips`/`glassClips` are not split |
+
+### Simple & Expert sides (`sides`, `drinks[].side`, `beans[]`)
+
+- Top-level `sides` sets `"default"` (`"simple"` or `"expert"`) and which views each side shows (`"drinks"`, `"taste"`, `"cafe"`).
+- Each drink has `"side": "both"` (shown on Simple & Expert; default for served drinks) or `"expert"` (guide-only; opening via link switches to Expert with a note).
+- Each bean supports `origin`, `region`, `producer`, `altitude`, `variety`, `process`, `roast`, `notes`, `brewWith`, `vibes`, and `ownerConfirmed`. Leave unknown fields `null`.
 
 Sizes, framing and how the renders are made are in `art/BRIEF.md`.
 

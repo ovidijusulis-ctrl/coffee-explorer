@@ -28,10 +28,13 @@ for (const file of files) {
           check(media.orbit.src.replace('##', String(i).padStart(2, '0')), 45);
         }
       }
-      for (const clip of media.clips ?? []) {
-        check(clip.src, 1000);
-        check(clip.poster, 200);
-        cafe.languages.forEach((l) => assert.ok(clip.caption?.[l], `${id}: ${clip.src} needs a caption in ${l}`));
+      const clipLists = [media.clips, media.cupClips, media.glassClips].filter(Boolean);
+      for (const clips of clipLists) {
+        for (const clip of clips) {
+          check(clip.src, 1000);
+          check(clip.poster, 200);
+          cafe.languages.forEach((l) => assert.ok(clip.caption?.[l], `${id}: ${clip.src} needs a caption in ${l}`));
+        }
       }
     }
   });
